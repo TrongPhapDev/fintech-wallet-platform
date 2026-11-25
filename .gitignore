@@ -1,0 +1,61 @@
+# Help
+HELP.md
+
+# Maven
+backend/target/
+backend/pom.xml.tag
+backend/pom.xml.releaseBackup
+backend/pom.xml.next
+backend/release.properties
+backend/dependency-reduced-pom.xml
+backend/buildNumber.properties
+backend/.mvn/timing.properties
+backend/.mvn/wrapper/maven-wrapper.jar
+
+# Node.js
+frontend/node_modules/
+frontend/dist/
+frontend/dist-ssr/
+frontend/*.local
+
+# Logs
+*.log
+logs/
+project.log
+
+# IDEs and Editors
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+*.sublime-project
+*.sublime-workspace
+
+# Operating System Files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+.local/
+.env
+.env.*
+!.env.example
+
+# Local agent configuration and design research
+/.agents/
+/.codex/
+/.claude/
+/.cursor/
+/skills/
+/docs/skills/
+/docs/Step.docx
+
+# Local drafts and unused starter assets
+/DOCKER_GUIDE.md
+/render.yaml
+/frontend/public/favicon.svg
+/frontend/public/icons.svg
+/frontend/src/assets/hero.png
+/frontend/src/assets/typescript.svg
+/frontend/src/assets/vite.svg

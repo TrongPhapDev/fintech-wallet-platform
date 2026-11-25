@@ -38,6 +38,6 @@ The browser keeps session tokens in local storage. The API issues short-lived JW
 - **Add money.** The backend creates a pending checkout and records the expected VND amount using the app's fixed USD-to-VND conversion. A verified matching payOS callback credits the wallet. Demo mode confirms a checkout owned by the signed-in customer through a separate simulated endpoint.
 - **Withdraw and pay bills.** Both debit the wallet and write a clearing entry. Withdrawal captures the internal debit. Demo bill payment updates app records.
 - **Savings.** Funds move between the main wallet and a savings pocket. This uses separate balance records. The interest shown in the UI is simulated.
-- **After commit.** Transaction events are published to Kafka after the database commits. The code publishes these events from an application listener, with no transactional outbox.
+- **After commit.** With Kafka enabled, an application listener publishes transaction events after the database commits, and the consumer awards loyalty points. With `APP_KAFKA_ENABLED=false`, the application listener awards the points directly in a separate transaction. Neither path currently uses a transactional outbox.
 
 The **Activity to review** workspace combines backend results with filters, notes, and decisions kept in the browser. [Ledger details and rehearsal results](ledger-operations.md)

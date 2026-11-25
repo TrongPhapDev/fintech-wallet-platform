@@ -1,11 +1,15 @@
 package com.fintech.wallet.service;
 
+import com.fintech.wallet.dto.event.TransactionEvent;
+import com.fintech.wallet.enums.TransactionStatus;
+import com.fintech.wallet.enums.TransactionType;
 import com.fintech.wallet.model.LoyaltyPoints;
 import com.fintech.wallet.repository.LoyaltyPointsRepository;
 import com.fintech.wallet.repository.WalletRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -19,14 +23,16 @@ public class LoyaltyService {
     private final LoyaltyPointsRepository loyaltyPointsRepository;
     private final WalletRepository walletRepository;
 
-    /**
-     * Rewards 1% of transaction amount in points.
-     */
-    @Transactional
-    public void rewardPointsForTransaction(String walletNumber, BigDecimal amount) {
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void rewardPointsForTransaction(TransactionEvent event) {
+        if (event.getStatus() != TransactionStatus.COMPLETED) return;
+        String walletNumber = event.getType() == TransactionType.DEPOSIT
+                ? event.getDestinationWalletNumber()
+                : event.getSourceWalletNumber();
+        BigDecimal amount = event.getAmount();
         if (walletNumber == null || amount == null) return;
 
-        walletRepository.findByWalletNumber(walletNumber).ifPresent(wallet -> {
+        walletRepository.findByWalletNumberForUpdate(walletNumber).ifPresent(wallet -> {
             long pointsToReward = amount.longValue();
             if (pointsToReward <= 0) {
                 pointsToReward = 1; // Reward at least 1 point

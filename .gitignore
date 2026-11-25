@@ -53,7 +53,6 @@ desktop.ini
 
 # Local drafts and unused starter assets
 /DOCKER_GUIDE.md
-/render.yaml
 /frontend/public/favicon.svg
 /frontend/public/icons.svg
 /frontend/src/assets/hero.png

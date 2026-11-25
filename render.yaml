@@ -1,0 +1,68 @@
+services:
+  - type: web
+    name: fintechpay-api
+    runtime: docker
+    plan: free
+    region: singapore
+    rootDir: backend
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: DB_HOST
+        fromDatabase:
+          name: fintechpay-demo-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: fintechpay-demo-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: fintechpay-demo-db
+          property: database
+      - key: SPRING_DATASOURCE_USERNAME
+        fromDatabase:
+          name: fintechpay-demo-db
+          property: user
+      - key: SPRING_DATASOURCE_PASSWORD
+        fromDatabase:
+          name: fintechpay-demo-db
+          property: password
+      - key: SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE
+        value: "8"
+      - key: SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE
+        value: "1"
+      - key: SPRING_DATA_REDIS_URL
+        fromService:
+          type: keyvalue
+          name: fintechpay-demo-cache
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: APP_KAFKA_ENABLED
+        value: "false"
+      - key: APP_DEMO_ENABLED
+        value: "true"
+      - key: APP_ADMIN_EMAIL
+        sync: false
+      - key: APP_ADMIN_PASSWORD
+        sync: false
+      - key: APP_SECURITY_ALLOWED_ORIGINS
+        sync: false
+
+  - type: keyvalue
+    name: fintechpay-demo-cache
+    plan: free
+    region: singapore
+    ipAllowList: []
+    maxmemoryPolicy: noeviction
+
+databases:
+  - name: fintechpay-demo-db
+    plan: free
+    region: singapore
+    databaseName: fintech_wallet
+    user: wallet_user
+    postgresMajorVersion: "16"
+    ipAllowList: []

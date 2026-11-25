@@ -62,6 +62,8 @@ docker compose logs -f backend
 
 The frontend is available on port 3000 and the API on port 8080. Compose also starts PostgreSQL, Redis, Kafka, Prometheus, and Grafana. Use this stack locally. Its settings include a low bcrypt work factor, disabled application rate limiting, and a development Grafana password. `docker compose down` stops the stack and preserves its named volumes.
 
+For a standalone backend environment with PostgreSQL and Redis, set `APP_KAFKA_ENABLED=false` to skip Kafka. The backend awards loyalty points after the wallet transaction commits. The default local configuration continues to publish transaction events through Kafka.
+
 ## Accounts and payment modes
 
 - Create customer accounts on `/register`. They start with an empty wallet balance after wallet creation.

@@ -3,6 +3,7 @@ package com.fintech.wallet.listener;
 import com.fintech.wallet.config.KafkaConfig;
 import com.fintech.wallet.dto.event.TransactionEvent;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.kafka.annotation.DltHandler;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.annotation.RetryableTopic;
@@ -16,6 +17,7 @@ import com.fintech.wallet.service.LoyaltyService;
 @Component
 @Slf4j
 @RequiredArgsConstructor
+@ConditionalOnProperty(name = "app.kafka.enabled", matchIfMissing = true)
 public class KafkaTransactionListener {
 
     private final LoyaltyService loyaltyService;
@@ -51,14 +53,7 @@ public class KafkaTransactionListener {
         log.info("🔔 [NOTIFICATION SERVICE] Downstream processing complete for ref: {}", event.getTransactionRef());
 
         // Reward points asynchronously from event handler
-        if (event.getStatus() == com.fintech.wallet.enums.TransactionStatus.COMPLETED) {
-            String walletToReward = event.getType() == com.fintech.wallet.enums.TransactionType.DEPOSIT 
-                    ? event.getDestinationWalletNumber() 
-                    : event.getSourceWalletNumber();
-            if (walletToReward != null) {
-                loyaltyService.rewardPointsForTransaction(walletToReward, event.getAmount());
-            }
-        }
+        loyaltyService.rewardPointsForTransaction(event);
     }
 
     @DltHandler

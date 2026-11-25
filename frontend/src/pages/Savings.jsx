@@ -1,3 +1,4 @@
+import { FieldError, useFormValidation } from '../components/FormValidation';
 import { formatWalletMoney } from '../services/walletFormat';
 import { userErrorMessage } from '../services/userMessages';
 import { useState, useEffect } from 'react';
@@ -5,6 +6,7 @@ import { walletAPI, savingsAPI } from '../services/api';
 import { PiggyBank, TrendingUp, ArrowDownLeft, ArrowUpRight, Percent, ShieldCheck, AlertTriangle, CheckCircle } from 'lucide-react';
 
 export default function Savings() {
+  const validation = useFormValidation();
   const [wallet, setWallet] = useState(null);
   const [walletMissing, setWalletMissing] = useState(false);
   const [savings, setSavings] = useState(null);
@@ -74,6 +76,7 @@ export default function Savings() {
     e.preventDefault();
     setError('');
     setSuccess('');
+    if (!validation.validate(e)) return;
 
     const parsedAmount = parseFloat(amount);
     if (isNaN(parsedAmount) || parsedAmount <= 0) {
@@ -82,12 +85,12 @@ export default function Savings() {
     }
 
     if (actionType === 'deposit' && wallet && parsedAmount > wallet.balance) {
-      setError('There isn’t enough money in your main wallet. Enter a smaller amount.');
+      validation.setFieldError('alloc-amount', 'There isn’t enough money in your main wallet. Enter a smaller amount.');
       return;
     }
 
     if (actionType === 'withdraw' && savings && parsedAmount > savings.balance) {
-      setError('There isn’t enough money in your savings. Enter a smaller amount.');
+      validation.setFieldError('alloc-amount', 'There isn’t enough money in your savings. Enter a smaller amount.');
       return;
     }
 
@@ -261,7 +264,7 @@ export default function Savings() {
               </button>
             </div>
 
-            <form onSubmit={handleAction} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <form noValidate onSubmit={handleAction} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <dl className="review-details savings-route">
                 <dt>From</dt><dd>{actionType === 'deposit' ? 'Main wallet' : 'Savings'}</dd>
                 <dt>To</dt><dd>{actionType === 'deposit' ? 'Savings' : 'Main wallet'}</dd>
@@ -278,7 +281,9 @@ export default function Savings() {
                   min="0.01"
                   step="0.01"
                   required
+                  {...validation.field('alloc-amount')}
                 />
+                <FieldError id="alloc-amount" message={validation.errors['alloc-amount']} />
               </div>
 
               <button

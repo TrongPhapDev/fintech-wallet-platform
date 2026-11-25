@@ -1,3 +1,4 @@
+import { FieldError, useFormValidation } from '../components/FormValidation';
 import { userErrorMessage } from '../services/userMessages';
 import { useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
@@ -7,6 +8,7 @@ import { useToast } from '../components/Toast';
 import { Mail, Phone, Shield, Clock, Eye, EyeOff, KeyRound, Lock } from 'lucide-react';
 
 export default function Settings({ security = false, admin = false }) {
+  const validation = useFormValidation();
   const { user: sessionUser, updateUser } = useAuth();
   const [profile, setProfile] = useState(null);
   const [profileError, setProfileError] = useState(false);
@@ -57,15 +59,9 @@ export default function Settings({ security = false, admin = false }) {
 
   const handleChangePassword = async (e) => {
     e.preventDefault();
-
-    if (newPassword !== confirmPassword) {
-      toast.error('The new passwords do not match.');
-      return;
-    }
-    if (newPassword.length < 8) {
-      toast.error('Your new password must be at least 8 characters.');
-      return;
-    }
+    if (!validation.validate(e, {
+      'settings-confirm-password': newPassword !== confirmPassword ? 'The new passwords do not match' : '',
+    })) return;
 
     setSubmitting(true);
     try {
@@ -83,14 +79,9 @@ export default function Settings({ security = false, admin = false }) {
 
   const handleSetPin = async (e) => {
     e.preventDefault();
-    if (pin !== confirmPin) {
-      toast.error('The PINs do not match.');
-      return;
-    }
-    if (pin.length !== 6 || !/^\d+$/.test(pin)) {
-      toast.error('Your PIN must be 6 digits.');
-      return;
-    }
+    if (!validation.validate(e, {
+      'settings-confirm-pin': pin !== confirmPin ? 'The PINs do not match' : '',
+    })) return;
 
     setPinSubmitting(true);
     try {
@@ -108,14 +99,9 @@ export default function Settings({ security = false, admin = false }) {
 
   const handleChangePin = async (e) => {
     e.preventDefault();
-    if (newPin !== confirmNewPin) {
-      toast.error('The new PINs do not match.');
-      return;
-    }
-    if (newPin.length !== 6 || !/^\d+$/.test(newPin)) {
-      toast.error('Your new PIN must be 6 digits.');
-      return;
-    }
+    if (!validation.validate(e, {
+      'settings-confirm-new-pin': newPin !== confirmNewPin ? 'The new PINs do not match' : '',
+    })) return;
 
     setPinSubmitting(true);
     try {
@@ -182,7 +168,7 @@ export default function Settings({ security = false, admin = false }) {
               Change the password you use to sign in.
             </p>
 
-            <form onSubmit={handleChangePassword} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <form noValidate onSubmit={handleChangePassword} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div className="form-group" style={{ marginBottom: 0 }}>
                 <label className="form-label" htmlFor="settings-current-password">Current Password</label>
                 <div style={{ position: 'relative' }}>
@@ -196,11 +182,13 @@ export default function Settings({ security = false, admin = false }) {
                     onChange={(e) => setOldPassword(e.target.value)}
                     required
                     style={{ paddingRight: 40 }}
+                    {...validation.field('settings-current-password')}
                   />
                   <button type="button" className="security-visibility" aria-label={`${showOldPw ? 'Hide' : 'Show'} current password`} onClick={() => setShowOldPw(!showOldPw)}>
                     {showOldPw ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
                 </div>
+                <FieldError id="settings-current-password" message={validation.errors['settings-current-password']} />
               </div>
 
               <div className="form-group" style={{ marginBottom: 0 }}>
@@ -212,15 +200,19 @@ export default function Settings({ security = false, admin = false }) {
                     type={showNewPw ? 'text' : 'password'}
                     className="form-input"
                     placeholder="Minimum 8 characters"
+                    minLength={8}
+                    maxLength={100}
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     required
                     style={{ paddingRight: 40 }}
+                    {...validation.field('settings-new-password')}
                   />
                   <button type="button" className="security-visibility" aria-label={`${showNewPw ? 'Hide' : 'Show'} new password`} onClick={() => setShowNewPw(!showNewPw)}>
                     {showNewPw ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
                 </div>
+                <FieldError id="settings-new-password" message={validation.errors['settings-new-password']} />
               </div>
 
               <div className="form-group" style={{ marginBottom: 0 }}>
@@ -236,11 +228,13 @@ export default function Settings({ security = false, admin = false }) {
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     required
                     style={{ paddingRight: 40 }}
+                    {...validation.field('settings-confirm-password')}
                   />
                   <button type="button" className="security-visibility" aria-label={`${showConfirmPw ? 'Hide' : 'Show'} confirm new password`} onClick={() => setShowConfirmPw(!showConfirmPw)}>
                     {showConfirmPw ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
                 </div>
+                <FieldError id="settings-confirm-password" message={validation.errors['settings-confirm-password']} />
               </div>
 
               <button type="submit" className="btn btn-primary btn-full" disabled={submitting} style={{ height: 40, marginTop: 4 }}>
@@ -262,7 +256,7 @@ export default function Settings({ security = false, admin = false }) {
             </p>
 
             {!user?.hasTransactionPin ? (
-              <form onSubmit={handleSetPin} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <form noValidate onSubmit={handleSetPin} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                 <div className="form-group" style={{ marginBottom: 0 }}>
                   <label className="form-label" htmlFor="settings-pin">Setup 6-digit PIN</label>
                   <div style={{ position: 'relative' }}>
@@ -278,11 +272,13 @@ export default function Settings({ security = false, admin = false }) {
                       maxLength={6}
                       pattern="\d{6}"
                       style={{ paddingRight: 40 }}
+                      {...validation.field('settings-pin')}
                     />
                     <button type="button" className="security-visibility" aria-label={`${showPin ? 'Hide' : 'Show'} setup 6-digit pin`} onClick={() => setShowPin(!showPin)}>
                       {showPin ? <EyeOff size={16} /> : <Eye size={16} />}
                     </button>
                   </div>
+                  <FieldError id="settings-pin" message={validation.errors['settings-pin']} />
                 </div>
 
                 <div className="form-group" style={{ marginBottom: 0 }}>
@@ -300,11 +296,13 @@ export default function Settings({ security = false, admin = false }) {
                       maxLength={6}
                       pattern="\d{6}"
                       style={{ paddingRight: 40 }}
+                      {...validation.field('settings-confirm-pin')}
                     />
                     <button type="button" className="security-visibility" aria-label={`${showConfirmPin ? 'Hide' : 'Show'} confirm 6-digit pin`} onClick={() => setShowConfirmPin(!showConfirmPin)}>
                       {showConfirmPin ? <EyeOff size={16} /> : <Eye size={16} />}
                     </button>
                   </div>
+                  <FieldError id="settings-confirm-pin" message={validation.errors['settings-confirm-pin']} />
                 </div>
 
                 <button type="submit" className="btn btn-primary btn-full" disabled={pinSubmitting} style={{ height: 40, marginTop: 4 }}>
@@ -312,7 +310,7 @@ export default function Settings({ security = false, admin = false }) {
                 </button>
               </form>
             ) : (
-              <form onSubmit={handleChangePin} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <form noValidate onSubmit={handleChangePin} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                 <div className="form-group" style={{ marginBottom: 0 }}>
                   <label className="form-label" htmlFor="settings-current-pin">Current PIN</label>
                   <div style={{ position: 'relative' }}>
@@ -328,11 +326,13 @@ export default function Settings({ security = false, admin = false }) {
                       maxLength={6}
                       pattern="\d{6}"
                       style={{ paddingRight: 40 }}
+                      {...validation.field('settings-current-pin')}
                     />
                     <button type="button" className="security-visibility" aria-label={`${showOldPin ? 'Hide' : 'Show'} current PIN`} onClick={() => setShowOldPin(!showOldPin)}>
                       {showOldPin ? <EyeOff size={16} /> : <Eye size={16} />}
                     </button>
                   </div>
+                  <FieldError id="settings-current-pin" message={validation.errors['settings-current-pin']} />
                 </div>
 
                 <div className="form-group" style={{ marginBottom: 0 }}>
@@ -350,11 +350,13 @@ export default function Settings({ security = false, admin = false }) {
                       maxLength={6}
                       pattern="\d{6}"
                       style={{ paddingRight: 40 }}
+                      {...validation.field('settings-new-pin')}
                     />
                     <button type="button" className="security-visibility" aria-label={`${showNewPin ? 'Hide' : 'Show'} new PIN`} onClick={() => setShowNewPin(!showNewPin)}>
                       {showNewPin ? <EyeOff size={16} /> : <Eye size={16} />}
                     </button>
                   </div>
+                  <FieldError id="settings-new-pin" message={validation.errors['settings-new-pin']} />
                 </div>
 
                 <div className="form-group" style={{ marginBottom: 0 }}>
@@ -372,11 +374,13 @@ export default function Settings({ security = false, admin = false }) {
                       maxLength={6}
                       pattern="\d{6}"
                       style={{ paddingRight: 40 }}
+                      {...validation.field('settings-confirm-new-pin')}
                     />
                     <button type="button" className="security-visibility" aria-label={`${showConfirmNewPin ? 'Hide' : 'Show'} confirm new pin`} onClick={() => setShowConfirmNewPin(!showConfirmNewPin)}>
                       {showConfirmNewPin ? <EyeOff size={16} /> : <Eye size={16} />}
                     </button>
                   </div>
+                  <FieldError id="settings-confirm-new-pin" message={validation.errors['settings-confirm-new-pin']} />
                 </div>
 
                 <button type="submit" className="btn btn-primary btn-full" disabled={pinSubmitting} style={{ height: 40, marginTop: 4 }}>

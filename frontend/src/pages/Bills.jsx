@@ -1,3 +1,4 @@
+import { FieldError, useFormValidation } from '../components/FormValidation';
 import EmptyActivity from '../components/EmptyActivity';
 import { formatWalletMoney, formatWalletDate } from '../services/walletFormat';
 import { useState, useEffect, useRef } from 'react';
@@ -10,6 +11,7 @@ import { PIN_SETUP_MESSAGE, userErrorMessage } from '../services/userMessages';
 import { transactionDescription } from '../services/transactionStatus';
 
 export default function Bills() {
+  const validation = useFormValidation();
   const { user } = useAuth();
   const pendingPayments = useRef(new Map());
   const [wallet, setWallet] = useState(null);
@@ -67,6 +69,7 @@ export default function Bills() {
     e.preventDefault();
     setError('');
     setSuccess('');
+    if (!validation.validate(e)) return;
 
     const parsedAmount = parseFloat(amount);
     if (isNaN(parsedAmount) || parsedAmount <= 0) {
@@ -75,7 +78,7 @@ export default function Bills() {
     }
 
     if (wallet && parsedAmount > wallet.balance) {
-      setError('There isn’t enough money in your wallet. Add money or enter a smaller amount.');
+      validation.setFieldError('bill-amount', 'There isn’t enough money in your wallet. Add money or enter a smaller amount.');
       return;
     }
 
@@ -253,7 +256,7 @@ export default function Bills() {
             ))}
           </div>
 
-          <form onSubmit={handlePayBill} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <form noValidate onSubmit={handlePayBill} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div className="form-group" style={{ marginBottom: 8 }}>
               <label className="form-label" htmlFor="bill-biller">Service provider</label>
               <input
@@ -278,13 +281,15 @@ export default function Bills() {
                 min="0.01"
                 step="0.01"
                 required
+                {...validation.field('bill-amount')}
               />
+              <FieldError id="bill-amount" message={validation.errors['bill-amount']} />
             </div>
 
             <button
               type="submit"
               className="btn btn-full btn-primary"
-              disabled={submitting || (wallet && parseFloat(amount) > wallet.balance)}
+              disabled={submitting}
               style={{ height: '40px', marginTop: 4 }}
             >
               {submitting ? (

@@ -1,3 +1,4 @@
+import { FieldError } from './FormValidation';
 import { useState, useRef, useEffect, useId } from 'react';
 import { ShieldCheck, X } from 'lucide-react';
 import { userErrorMessage } from '../services/userMessages';
@@ -64,21 +65,25 @@ export default function TransactionPinModal({ isOpen, onClose, onSubmit, title, 
   const handleConfirm = async (e) => {
     e?.preventDefault();
     const pinStr = pin.join('');
-    if (pinStr.length === 6 && !submitting) {
-      setSubmitting(true);
-      setError('');
-      try {
-        await onSubmit(pinStr);
-      } catch (err) {
-        setError(userErrorMessage(err, 'We couldn’t complete this request. Please try again.', {
-          payment: true,
-          ...errorOptions,
-        }));
-        setPin(Array(6).fill(''));
-        setTimeout(() => inputRefs.current[0]?.focus(), 100);
-      } finally {
-        setSubmitting(false);
-      }
+    if (submitting) return;
+    if (pinStr.length !== 6) {
+      setError('Enter all 6 digits of your PIN');
+      inputRefs.current[pin.findIndex(digit => !digit)]?.focus();
+      return;
+    }
+    setSubmitting(true);
+    setError('');
+    try {
+      await onSubmit(pinStr);
+    } catch (err) {
+      setError(userErrorMessage(err, 'We couldn’t complete this request. Please try again.', {
+        payment: true,
+        ...errorOptions,
+      }));
+      setPin(Array(6).fill(''));
+      setTimeout(() => inputRefs.current[0]?.focus(), 100);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -116,32 +121,18 @@ export default function TransactionPinModal({ isOpen, onClose, onSubmit, title, 
 
         {amountLabel && <dl className="review-details">{recipient && <><dt>Recipient</dt><dd>{recipient}</dd></>}<dt>Amount</dt><dd>{amountLabel}</dd></dl>}
 
-        {error && (
-          <div role="alert" style={{
-            color: 'var(--accent-danger)',
-            fontSize: '0.8rem',
-            textAlign: 'center',
-            marginBottom: 16,
-            background: 'rgba(239, 68, 68, 0.05)',
-            padding: '8px 12px',
-            borderRadius: 'var(--radius-sm)',
-            border: '1px solid rgba(239, 68, 68, 0.2)'
-          }}>
-            {error}
-          </div>
-        )}
-
-        <form onSubmit={handleConfirm}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0, 42px))', gap: 'clamp(4px, 2vw, 10px)', justifyContent: 'center', marginBottom: 24 }}>
+        <form noValidate onSubmit={handleConfirm}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0, 42px))', gap: 'clamp(4px, 2vw, 10px)', justifyContent: 'center' }}>
             {pin.map((digit, idx) => (
               <input
                 key={idx}
                 disabled={submitting}
-                aria-label={`PIN digit ${idx + 1}`} inputMode="numeric" type="password"
+                aria-label={`PIN digit ${idx + 1}`} aria-invalid={Boolean(error) || undefined}
+                aria-describedby={error ? titleId + '-pin-error' : undefined} inputMode="numeric" type="password"
                 maxLength={1}
                 value={digit}
                 ref={(el) => (inputRefs.current[idx] = el)}
-                onChange={(e) => handleChange(e.target.value, idx)}
+                onChange={(e) => { setError(''); handleChange(e.target.value, idx); }}
                 onKeyDown={(e) => handleKeyDown(e, idx)}
                 onPaste={idx === 0 ? handlePaste : undefined}
                 style={{
@@ -163,7 +154,8 @@ export default function TransactionPinModal({ isOpen, onClose, onSubmit, title, 
             ))}
           </div>
 
-          <div style={{ display: 'flex', gap: 12 }}>
+          <FieldError id={titleId + '-pin'} message={error} />
+          <div style={{ display: 'flex', gap: 12, marginTop: 20 }}>
             <button type="button" className="btn btn-outline" style={{ flex: 1 }} onClick={onClose} disabled={submitting}>
               Cancel
             </button>
@@ -171,7 +163,7 @@ export default function TransactionPinModal({ isOpen, onClose, onSubmit, title, 
               type="submit" 
               className="btn btn-primary" 
               style={{ flex: 1 }} 
-              disabled={submitting || pin.join('').length !== 6}
+              disabled={submitting}
             >
               {submitting ? 'Please wait…' : confirmLabel}
             </button>

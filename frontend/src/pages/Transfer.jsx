@@ -1,3 +1,4 @@
+import { FieldError, useFormValidation } from '../components/FormValidation';
 import { formatWalletMoney } from '../services/walletFormat';
 import { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -9,6 +10,7 @@ import { paymentAttempt, paymentKey } from '../services/paymentAttempt';
 import { PIN_SETUP_MESSAGE, userErrorMessage } from '../services/userMessages';
 
 export default function Transfer() {
+  const validation = useFormValidation();
   const { user } = useAuth();
   const pendingPayments = useRef(new Map());
   const [activeTab, setActiveTab] = useState('transfer');
@@ -124,13 +126,14 @@ export default function Transfer() {
     e.preventDefault();
     setError('');
     setSuccess('');
+    if (!validation.validate(e)) return;
 
     if (resolvingOwner || !resolvedOwnerName) {
-      setError('Check the recipient’s wallet number and try again.');
+      validation.setFieldError('dest-wallet', 'Check the recipient’s wallet number and try again');
       return;
     }
     if (wallet && Number(amount) > Number(wallet.balance)) {
-      setError('There isn’t enough money in your wallet. Enter a smaller amount or add money first.');
+      validation.setFieldError('amount', 'Enter an amount within your available balance or add money first');
       return;
     }
 
@@ -178,6 +181,7 @@ export default function Transfer() {
     e.preventDefault();
     setError('');
     setSuccess('');
+    if (!validation.validate(e)) return;
     setSubmitting(true);
 
     try {
@@ -226,6 +230,7 @@ export default function Transfer() {
     e.preventDefault();
     setError('');
     setSuccess('');
+    if (!validation.validate(e)) return;
 
     if (!user?.hasTransactionPin) {
       setError(PIN_SETUP_MESSAGE);
@@ -326,7 +331,7 @@ export default function Transfer() {
             key={tab}
             className="btn section-tab"
             aria-pressed={activeTab === tab}
-            onClick={() => { setActiveTab(tab); setError(''); setSuccess(''); setAmount(''); setDestWallet(''); }}
+            onClick={() => { setActiveTab(tab); validation.clearErrors(); setError(''); setSuccess(''); setAmount(''); setDestWallet(''); }}
             id={`tab-${tab}`}
             style={{ display: 'flex', gap: 6, alignItems: 'center' }}
           >
@@ -342,7 +347,7 @@ export default function Transfer() {
         {success && <div className="alert alert-success"><CheckCircle size={16} /> {success}</div>}
         {error && !showPayOSModal && <div className="alert alert-error" role="alert"><AlertTriangle size={16} /> {error}</div>}
 
-        <form onSubmit={
+        <form noValidate onSubmit={
           activeTab === 'transfer' ? handleTransfer :
             activeTab === 'deposit' ? handleDeposit :
               handleWithdraw
@@ -358,7 +363,9 @@ export default function Transfer() {
                 value={destWallet}
                 onChange={(e) => setDestWallet(e.target.value)}
                 required
+                {...validation.field('dest-wallet')}
               />
+              <FieldError id="dest-wallet" message={validation.errors['dest-wallet']} />
               {resolvingOwner && (
                 <div style={{
                   fontSize: '0.8rem',
@@ -444,7 +451,9 @@ export default function Transfer() {
               step="0.01"
               required
               style={{ marginBottom: 12 }}
+              {...validation.field('amount')}
             />
+            <FieldError id="amount" message={validation.errors['amount']} />
             
             {/* Quick Presets */}
             <div className="amount-presets" role="group" aria-label="Preset amounts">
@@ -477,7 +486,7 @@ export default function Transfer() {
           <button
             type="submit"
             className="btn btn-full btn-primary"
-            disabled={submitting || !wallet || !Number(amount) || (activeTab === 'transfer' && (!resolvedOwnerName || resolvingOwner))}
+            disabled={submitting || !wallet || (activeTab === 'transfer' && resolvingOwner)}
             id="submit-transaction"
             style={{ marginTop: 12, height: '40px' }}
           >

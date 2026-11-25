@@ -454,3 +454,14 @@
   .product-tools { gap: 1px; }
   .product-tools .header-logout { padding-inline: 8px; }
 }
+
+.inline-field-error {
+  margin: 6px 0 0;
+  color: var(--accent-danger);
+  font-size: .85rem;
+  line-height: 1.4;
+}
+
+:is(.form-input, .signin-field input, .pin-box)[aria-invalid="true"]:not(:disabled) {
+  border-color: var(--accent-danger);
+}

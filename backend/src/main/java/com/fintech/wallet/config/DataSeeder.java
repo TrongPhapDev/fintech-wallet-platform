@@ -29,7 +29,7 @@ public class DataSeeder implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        String email = adminEmail.trim();
+        String email = adminEmail.trim().toLowerCase(java.util.Locale.ROOT);
         String password = adminPassword;
         if (email.isEmpty() && password.isEmpty() && demoEnabled) {
             email = "admin@fintech.com";

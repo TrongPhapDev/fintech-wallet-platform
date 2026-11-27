@@ -16,19 +16,6 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
-/**
- * Fixed-window request limiter per authenticated user or remote address.
- *
- * Rules:
- *   - Authenticated users: 100 requests/minute
- *   - Auth endpoints (/api/auth/login, /register): 10 requests/minute
- *   - Anonymous: 30 requests/minute by IP
- *
- * Why this matters in fintech:
- *   - Prevents brute-force attacks on login
- *   - Prevents spam transactions
- *   - Protects system under high load
- */
 @Slf4j
 public class RateLimitFilter implements Filter {
 
@@ -66,28 +53,26 @@ public class RateLimitFilter implements Filter {
             return;
         }
 
-        // Skip rate limiting for health checks and swagger
         if (path.startsWith("/actuator") || path.startsWith("/swagger") || path.startsWith("/api-docs")) {
             chain.doFilter(request, response);
             return;
         }
 
-        // Determine rate limit key and max requests
         String key;
         int maxRequests;
 
         if (path.startsWith("/api/auth/")) {
-            // Auth endpoints — rate limit by IP (stricter)
+
             key = "auth:" + httpRequest.getRemoteAddr();
             maxRequests = authLimit;
         } else {
             Authentication auth = SecurityContextHolder.getContext().getAuthentication();
             if (auth != null && auth.isAuthenticated() && !"anonymousUser".equals(auth.getPrincipal())) {
-                // Authenticated user — rate limit by email
+
                 key = "user:" + auth.getName();
                 maxRequests = authenticatedLimit;
             } else {
-                // Anonymous — rate limit by IP
+
                 key = "anon:" + httpRequest.getRemoteAddr();
                 maxRequests = anonymousLimit;
             }

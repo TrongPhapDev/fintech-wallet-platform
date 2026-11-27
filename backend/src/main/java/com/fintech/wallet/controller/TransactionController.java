@@ -46,8 +46,7 @@ public class TransactionController {
             @RequestHeader(value = "X-Transaction-PIN", required = false) String pinHeader,
             @Valid @RequestBody WithdrawRequest request
     ) {
-        verifyTransactionPin(authentication, pinHeader);
-        Long userId = getUserIdFromAuth(authentication);
+        Long userId = verifyTransactionPinAndGetUserId(authentication, pinHeader);
         TransactionResponse response = transactionService.withdraw(userId, request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
@@ -59,8 +58,7 @@ public class TransactionController {
             @RequestHeader(value = "X-Transaction-PIN", required = false) String pinHeader,
             @Valid @RequestBody TransferRequest request
     ) {
-        verifyTransactionPin(authentication, pinHeader);
-        Long userId = getUserIdFromAuth(authentication);
+        Long userId = verifyTransactionPinAndGetUserId(authentication, pinHeader);
         TransactionResponse response = transactionService.transfer(userId, request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
@@ -72,8 +70,7 @@ public class TransactionController {
             @RequestHeader(value = "X-Transaction-PIN", required = false) String pinHeader,
             @Valid @RequestBody BillPaymentRequest request
     ) {
-        verifyTransactionPin(authentication, pinHeader);
-        Long userId = getUserIdFromAuth(authentication);
+        Long userId = verifyTransactionPinAndGetUserId(authentication, pinHeader);
         TransactionResponse response = transactionService.payBill(userId, request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
@@ -98,7 +95,7 @@ public class TransactionController {
         return ResponseEntity.ok(response);
     }
 
-    private void verifyTransactionPin(Authentication authentication, String pinHeader) {
+    private Long verifyTransactionPinAndGetUserId(Authentication authentication, String pinHeader) {
         String email = authentication.getName();
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(HttpStatus.UNAUTHORIZED));
@@ -114,6 +111,7 @@ public class TransactionController {
         if (!passwordEncoder.matches(pinHeader, user.getTransactionPinHash())) {
             throw new BadRequestException("Incorrect transaction PIN.");
         }
+        return user.getId();
     }
 
     private Long getUserIdFromAuth(Authentication authentication) {

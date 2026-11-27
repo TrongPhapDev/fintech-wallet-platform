@@ -10,6 +10,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.Instant;
 import java.util.Optional;
 
 @Repository
@@ -25,4 +26,15 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
     @Modifying
     @Query("DELETE FROM RefreshToken rt WHERE rt.user = :user")
     void deleteAllByUser(@Param("user") User user);
+
+    @Modifying
+    @Query(value = """
+        DELETE FROM refresh_tokens
+        WHERE id IN (
+            SELECT id FROM refresh_tokens
+            WHERE expiry_date < :cutoff OR (revoked = TRUE AND created_at < :cutoff)
+            LIMIT :batchSize
+        )
+        """, nativeQuery = true)
+    int deleteExpiredOrRevokedBatch(@Param("cutoff") Instant cutoff, @Param("batchSize") int batchSize);
 }

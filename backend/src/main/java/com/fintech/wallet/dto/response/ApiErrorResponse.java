@@ -9,10 +9,6 @@ import lombok.NoArgsConstructor;
 import java.time.LocalDateTime;
 import java.util.Map;
 
-/**
- * Standardized API error response.
- * All errors returned by the API follow this format.
- */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

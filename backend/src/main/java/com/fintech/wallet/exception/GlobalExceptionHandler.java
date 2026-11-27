@@ -19,10 +19,6 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * Global exception handler — all exceptions are caught here and returned
- * as standardized JSON responses.
- */
 @RestControllerAdvice
 @Slf4j
 public class GlobalExceptionHandler {
@@ -59,10 +55,24 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ApiErrorResponse> handleDataConflict(DataIntegrityViolationException ex, HttpServletRequest request) {
-        if (ex.getCause() instanceof org.hibernate.exception.ConstraintViolationException violation
-                && "transactions_idempotency_key_key".equals(violation.getConstraintName())) {
-            return buildResponse(HttpStatus.CONFLICT, "DUPLICATE_RESOURCE",
-                    "This request has already been used for a different payment.", request);
+        if (ex.getCause() instanceof org.hibernate.exception.ConstraintViolationException violation) {
+            String constraint = violation.getConstraintName();
+            if ("transactions_idempotency_key_key".equals(constraint)) {
+                return buildResponse(HttpStatus.CONFLICT, "DUPLICATE_RESOURCE",
+                        "This request has already been used for a different payment.", request);
+            }
+            if ("users_email_key".equals(constraint) || "uq_users_email_lower".equals(constraint)) {
+                return buildResponse(HttpStatus.CONFLICT, "DUPLICATE_RESOURCE",
+                        "Email is already registered.", request);
+            }
+            if ("wallets_user_id_key".equals(constraint)) {
+                return buildResponse(HttpStatus.CONFLICT, "DUPLICATE_RESOURCE",
+                        "User already has a wallet.", request);
+            }
+            if ("uq_txn_payos_link_id".equals(constraint)) {
+                return buildResponse(HttpStatus.CONFLICT, "DUPLICATE_RESOURCE",
+                        "Payment link already exists.", request);
+            }
         }
         return handleGeneral(ex, request);
     }
@@ -86,10 +96,6 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(status).body(ApiErrorResponse.of(status, "REQUEST_FAILED", message, request.getRequestURI()));
     }
 
-    /**
-     * Handles Bean Validation errors (e.g., @NotBlank, @Email, @Size).
-     * Returns a map of field → error message.
-     */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiErrorResponse> handleValidation(MethodArgumentNotValidException ex, HttpServletRequest request) {
         Map<String, String> errors = new HashMap<>();
@@ -123,9 +129,6 @@ public class GlobalExceptionHandler {
                 "Check the value for " + ex.getName() + " and try again.", request);
     }
 
-    /**
-     * Catch-all for unexpected exceptions.
-     */
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiErrorResponse> handleGeneral(Exception ex, HttpServletRequest request) {
         log.error("Unexpected error on {}: {}", request.getRequestURI(), ex.getMessage(), ex);

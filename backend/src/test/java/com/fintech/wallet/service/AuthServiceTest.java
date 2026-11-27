@@ -29,7 +29,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.*;
@@ -224,7 +225,7 @@ class AuthServiceTest {
                     .id(1L)
                     .token("valid-refresh-token")
                     .user(testUser)
-                    .expiryDate(LocalDateTime.now().plusDays(7))
+                    .expiryDate(Instant.now().plus(7, ChronoUnit.DAYS))
                     .revoked(false)
                     .build();
 
@@ -268,7 +269,7 @@ class AuthServiceTest {
                     .id(1L)
                     .token("expired-token")
                     .user(testUser)
-                    .expiryDate(LocalDateTime.now().minusDays(1)) // Expired
+                    .expiryDate(Instant.now().minus(1, ChronoUnit.DAYS)) // Expired
                     .revoked(false)
                     .build();
 

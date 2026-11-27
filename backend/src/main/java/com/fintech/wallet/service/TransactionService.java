@@ -27,19 +27,10 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
 
-/**
- * Transaction Service — the heart of the fintech wallet system.
- *
- * Implements:
- * - ACID transactions (Spring @Transactional)
- * - Idempotency via unique idempotency keys
- * - Pessimistic locking to prevent race conditions
- * - Double-entry ledger via LedgerService
- * - Redis cache invalidation after balance changes
- */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -51,28 +42,18 @@ public class TransactionService {
     private final WalletService walletService;
     private final ApplicationEventPublisher eventPublisher;
 
-    // ==================== WITHDRAW ====================
-
-    /**
-     * Withdraw money from the authenticated user's wallet.
-     *
-     * Additional validation: checks sufficient balance before deducting.
-     */
     @Transactional(isolation = Isolation.READ_COMMITTED)
     @DistributedLock(keys = {"'lock:wallet:' + #userId"})
     public TransactionResponse withdraw(Long userId, WithdrawRequest request) {
-        // 2. FIND & LOCK wallet
-        Wallet tempWallet = walletRepository.findByUserId(userId)
+
+        Wallet wallet = walletRepository.findByUserIdForUpdate(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Wallet", "userId", userId));
-        Wallet wallet = walletRepository.findByIdForUpdate(tempWallet.getId())
-                .orElseThrow(() -> new ResourceNotFoundException("Wallet", "id", tempWallet.getId()));
 
         String description = Objects.requireNonNullElse(request.getDescription(), "Withdrawal");
         var replay = replay(userId, request.getIdempotencyKey(), TransactionType.WITHDRAWAL,
                 request.getAmount(), null, description);
         if (replay != null) return replay;
 
-        // 3. VALIDATE sufficient balance
         if (wallet.getBalance().compareTo(request.getAmount()) < 0) {
             throw new InsufficientBalanceException(
                     String.format("Insufficient balance. Available: %s, Requested: %s",
@@ -80,11 +61,9 @@ public class TransactionService {
             );
         }
 
-        // 4. UPDATE balance
         wallet.setBalance(wallet.getBalance().subtract(request.getAmount()));
         walletRepository.save(wallet);
 
-        // 5. CREATE transaction
         Transaction txn = Transaction.builder()
                 .transactionRef("TXN-" + UUID.randomUUID().toString().substring(0, 12).toUpperCase())
                 .idempotencyKey(request.getIdempotencyKey())
@@ -94,13 +73,12 @@ public class TransactionService {
                 .amount(request.getAmount())
                 .currency(wallet.getCurrency())
                 .description(description)
+                .completedAt(Instant.now())
                 .build();
         txn = transactionRepository.save(txn);
 
-        // 6. CREATE ledger entry
         ledgerService.createWithdrawalEntry(txn, wallet);
 
-        // 7. INVALIDATE cache
         walletService.invalidateBalanceCacheAfterCommit(wallet.getId());
 
         log.info("Withdrawal completed: {} {} from wallet {} (ref: {})",
@@ -111,38 +89,19 @@ public class TransactionService {
         return TransactionResponse.fromEntity(txn);
     }
 
-    // ==================== TRANSFER ====================
-
-    /**
-     * Transfer money between two wallets.
-     *
-     * This is the most critical operation — implements:
-     * - Idempotency (duplicate detection)
-     * - Pessimistic locking (SELECT FOR UPDATE)
-     * - Consistent lock ordering (by wallet ID) to prevent deadlocks
-     * - Double-entry ledger (DEBIT source + CREDIT destination)
-     * - Balance validation
-     * - Redis cache invalidation
-     */
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    @DistributedLock(keys = {"'lock:wallet:' + #userId", "'lock:wallet:number:' + #request.destinationWalletNumber"})
     public TransactionResponse transfer(Long userId, TransferRequest request) {
-        // 2. FIND source wallet ID (belongs to authenticated user)
+
         Long sourceId = walletRepository.findIdByUserId(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Wallet", "userId", userId));
 
-        // 3. FIND destination wallet ID by wallet number
         Long destId = walletRepository.findIdByWalletNumber(request.getDestinationWalletNumber())
                 .orElseThrow(() -> new ResourceNotFoundException("Wallet", "walletNumber", request.getDestinationWalletNumber()));
 
-        // 4. VALIDATE: cannot transfer to self
         if (sourceId.equals(destId)) {
             throw new BadRequestException("Cannot transfer to your own wallet");
         }
 
-        // 5. LOCK wallets in consistent order (by ID ascending) to prevent deadlocks
-        //    If source.id < dest.id → lock source first, then dest
-        //    If source.id > dest.id → lock dest first, then source
         Wallet sourceWallet, destWallet;
         if (sourceId < destId) {
             sourceWallet = walletRepository.findByIdForUpdate(sourceId)
@@ -170,7 +129,6 @@ public class TransactionService {
             throw new BadRequestException("The two wallets use different currencies.");
         }
 
-        // 6. VALIDATE sufficient balance
         if (sourceWallet.getBalance().compareTo(request.getAmount()) < 0) {
             throw new InsufficientBalanceException(
                     String.format("Insufficient balance. Available: %s, Requested: %s",
@@ -178,13 +136,11 @@ public class TransactionService {
             );
         }
 
-        // 7. UPDATE balances atomically
         sourceWallet.setBalance(sourceWallet.getBalance().subtract(request.getAmount()));
         destWallet.setBalance(destWallet.getBalance().add(request.getAmount()));
         walletRepository.save(sourceWallet);
         walletRepository.save(destWallet);
 
-        // 8. CREATE transaction record
         Transaction txn = Transaction.builder()
                 .transactionRef("TXN-" + UUID.randomUUID().toString().substring(0, 12).toUpperCase())
                 .idempotencyKey(request.getIdempotencyKey())
@@ -195,13 +151,12 @@ public class TransactionService {
                 .amount(request.getAmount())
                 .currency(sourceWallet.getCurrency())
                 .description(description)
+                .completedAt(Instant.now())
                 .build();
         txn = transactionRepository.save(txn);
 
-        // 9. CREATE double-entry ledger entries
         ledgerService.createTransferEntries(txn, sourceWallet, destWallet);
 
-        // 10. INVALIDATE Redis cache for both wallets
         walletService.invalidateBalanceCacheAfterCommit(sourceWallet.getId());
         walletService.invalidateBalanceCacheAfterCommit(destWallet.getId());
 
@@ -215,27 +170,18 @@ public class TransactionService {
         return TransactionResponse.fromEntity(txn);
     }
 
-    // ==================== BILL PAYMENT ====================
-
-    /**
-     * Pay utility bill from the authenticated user's wallet.
-     * Deducts balance and writes ledger.
-     */
     @Transactional(isolation = Isolation.READ_COMMITTED)
     @DistributedLock(keys = {"'lock:wallet:' + #userId"})
     public TransactionResponse payBill(Long userId, BillPaymentRequest request) {
-        // 2. FIND & LOCK wallet
-        Wallet tempWallet = walletRepository.findByUserId(userId)
+
+        Wallet wallet = walletRepository.findByUserIdForUpdate(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Wallet", "userId", userId));
-        Wallet wallet = walletRepository.findByIdForUpdate(tempWallet.getId())
-                .orElseThrow(() -> new ResourceNotFoundException("Wallet", "id", tempWallet.getId()));
 
         String description = request.getBillType() + " Bill Payment";
         var replay = replay(userId, request.getIdempotencyKey(), TransactionType.BILL_PAYMENT,
                 request.getAmount(), null, description);
         if (replay != null) return replay;
 
-        // 3. VALIDATE sufficient balance
         if (wallet.getBalance().compareTo(request.getAmount()) < 0) {
             throw new InsufficientBalanceException(
                     String.format("Insufficient balance. Available: %s, Requested: %s",
@@ -243,11 +189,9 @@ public class TransactionService {
             );
         }
 
-        // 4. UPDATE balance
         wallet.setBalance(wallet.getBalance().subtract(request.getAmount()));
         walletRepository.save(wallet);
 
-        // 5. CREATE transaction
         Transaction txn = Transaction.builder()
                 .transactionRef("TXN-" + UUID.randomUUID().toString().substring(0, 12).toUpperCase())
                 .idempotencyKey(request.getIdempotencyKey())
@@ -257,13 +201,12 @@ public class TransactionService {
                 .amount(request.getAmount())
                 .currency(wallet.getCurrency())
                 .description(description)
+                .completedAt(Instant.now())
                 .build();
         txn = transactionRepository.save(txn);
 
-        // 6. CREATE ledger entry
         ledgerService.createBillPaymentEntry(txn, wallet);
 
-        // 7. INVALIDATE cache
         walletService.invalidateBalanceCacheAfterCommit(wallet.getId());
 
         log.info("Bill payment completed: {} {} for {} (ref: {})",
@@ -274,11 +217,6 @@ public class TransactionService {
         return TransactionResponse.fromEntity(txn);
     }
 
-    // ==================== HISTORY ====================
-
-    /**
-     * Get paginated transaction history for a user's wallet.
-     */
     @Transactional(readOnly = true)
     public Page<TransactionResponse> getTransactionHistory(Long userId, Pageable pageable) {
         return getTransactionHistory(userId, pageable, null, "");
@@ -298,9 +236,6 @@ public class TransactionService {
         return history.map(TransactionResponse::fromEntity);
     }
 
-    /**
-     * Get a specific transaction by reference number.
-     */
     @Transactional(readOnly = true)
     public TransactionResponse getTransactionByRef(Long userId, String transactionRef) {
         Transaction txn = transactionRepository.findByTransactionRef(transactionRef)

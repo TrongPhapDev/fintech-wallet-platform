@@ -5,7 +5,7 @@ import com.fintech.wallet.enums.TransactionType;
 import lombok.*;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 @Data
 @NoArgsConstructor
@@ -20,5 +20,5 @@ public class TransactionEvent {
     private String sourceWalletNumber;
     private String destinationWalletNumber;
     private String description;
-    private LocalDateTime timestamp;
+    private Instant timestamp;
 }

@@ -13,24 +13,28 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import java.time.LocalDateTime;
+import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
 @Repository
 public interface TransactionRepository extends JpaRepository<Transaction, Long> {
 
+    interface MonthlyTotalProjection {
+        Integer getMonthNum();
+        BigDecimal getTotalAmount();
+    }
+
     Optional<Transaction> findByIdempotencyKey(String idempotencyKey);
 
+    @EntityGraph(attributePaths = {"sourceWallet", "sourceWallet.user", "destinationWallet", "destinationWallet.user"})
     Optional<Transaction> findByTransactionRef(String transactionRef);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT t FROM Transaction t WHERE t.id = :id")
     Optional<Transaction> findByIdForPaymentUpdate(@Param("id") Long id);
 
-    /**
-     * Get all transactions for a wallet (as source OR destination), ordered by date.
-     */
     @EntityGraph(attributePaths = {"sourceWallet", "destinationWallet"})
     @Query("""
         SELECT t FROM Transaction t
@@ -54,9 +58,6 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
     Page<Transaction> searchByWalletId(@Param("walletId") Long walletId,
             @Param("type") TransactionType type, @Param("search") String search, Pageable pageable);
 
-    /**
-     * Admin: get all transactions with optional filters.
-     */
     Page<Transaction> findAllByOrderByCreatedAtDesc(Pageable pageable);
 
     @EntityGraph(attributePaths = {"sourceWallet", "destinationWallet"})
@@ -71,14 +72,11 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
     Page<Transaction> filterTransactions(
             @Param("type") TransactionType type,
             @Param("status") TransactionStatus status,
-            @Param("startDate") LocalDateTime startDate,
-            @Param("endDate") LocalDateTime endDate,
+            @Param("startDate") Instant startDate,
+            @Param("endDate") Instant endDate,
             Pageable pageable
     );
 
-    /**
-     * Suspicious activity detection: count transactions by a wallet in a time window.
-     */
     @Query("""
         SELECT COUNT(t) FROM Transaction t
         WHERE (t.sourceWallet.id = :walletId OR t.destinationWallet.id = :walletId)
@@ -87,39 +85,40 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
         """)
     long countByWalletIdAndTimeSince(
             @Param("walletId") Long walletId,
-            @Param("since") LocalDateTime since,
+            @Param("since") Instant since,
             @Param("status") TransactionStatus status
     );
 
-    /**
-     * Suspicious activity: find high-value transactions.
-     */
     @EntityGraph(attributePaths = {"sourceWallet", "destinationWallet"})
     @Query("""
         SELECT t FROM Transaction t
         WHERE t.amount >= :minAmount
         AND t.createdAt >= :since
         AND t.status = 'COMPLETED'
-        ORDER BY t.amount DESC
+        ORDER BY t.amount DESC, t.createdAt DESC
         """)
-    List<Transaction> findHighValueTransactions(
-            @Param("minAmount") java.math.BigDecimal minAmount,
-            @Param("since") LocalDateTime since
+    Page<Transaction> findHighValueTransactions(
+            @Param("minAmount") BigDecimal minAmount,
+            @Param("since") Instant since,
+            Pageable pageable
     );
 
     long countByAmountGreaterThanEqualAndCreatedAtGreaterThanEqualAndStatus(
-            java.math.BigDecimal amount, LocalDateTime since, TransactionStatus status);
+            BigDecimal amount, Instant since, TransactionStatus status);
 
-    @Query("""
-        SELECT t FROM Transaction t
-        WHERE (t.sourceWallet.id = :walletId OR t.destinationWallet.id = :walletId)
-        AND t.status = 'COMPLETED'
-        AND t.createdAt >= :startDate
-        AND t.createdAt <= :endDate
-        """)
-    List<Transaction> findCompletedTransactionsInPeriod(
+    @Query(value = """
+        SELECT EXTRACT(MONTH FROM created_at AT TIME ZONE 'UTC')::INT AS monthNum,
+               COALESCE(SUM(amount), 0) AS totalAmount
+        FROM transactions
+        WHERE (source_wallet_id = :walletId OR destination_wallet_id = :walletId)
+          AND status = 'COMPLETED'
+          AND created_at >= :startDate
+          AND created_at < :endDate
+        GROUP BY 1
+        """, nativeQuery = true)
+    List<MonthlyTotalProjection> sumCompletedAmountByMonth(
             @Param("walletId") Long walletId,
-            @Param("startDate") LocalDateTime startDate,
-            @Param("endDate") LocalDateTime endDate
+            @Param("startDate") Instant startDate,
+            @Param("endDate") Instant endDate
     );
 }

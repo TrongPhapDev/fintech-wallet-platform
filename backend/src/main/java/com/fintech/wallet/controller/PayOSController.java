@@ -70,7 +70,7 @@ public class PayOSController {
         if (data == null) throw new BadRequestException("Missing PayOS webhook data.");
         if (Boolean.TRUE.equals(body.getSuccess()) && "00".equals(data.getCode())
                 && !payOSService.confirmVerifiedPayment(data)) {
-            // PayOS uses a signed sample callback when registering a webhook.
+
             log.warn("No matching local checkout for PayOS order {}", data.getOrderCode());
         }
         return ResponseEntity.ok().build();

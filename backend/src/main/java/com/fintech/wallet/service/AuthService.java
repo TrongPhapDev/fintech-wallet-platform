@@ -18,6 +18,7 @@ import com.fintech.wallet.security.TokenBlacklist;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -26,7 +27,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
 @Service
@@ -44,22 +46,16 @@ public class AuthService {
     @Value("${jwt.refresh-token-expiration}")
     private long refreshTokenExpiration;
 
-    /**
-     * Register a new user.
-     * - Validates email uniqueness
-     * - Hashes password with BCrypt
-     * - Creates user record
-     */
     @Transactional
     public AuthResponse register(RegisterRequest request) {
-        // Check for duplicate email
-        if (userRepository.existsByEmail(request.getEmail())) {
-            throw new DuplicateResourceException("Email already registered: " + request.getEmail());
+        String normalizedEmail = request.getEmail().toLowerCase().trim();
+
+        if (userRepository.existsByEmail(normalizedEmail)) {
+            throw new DuplicateResourceException("Email already registered: " + normalizedEmail);
         }
 
-        // Create user
         User user = User.builder()
-                .email(request.getEmail().toLowerCase().trim())
+                .email(normalizedEmail)
                 .passwordHash(passwordEncoder.encode(request.getPassword()))
                 .fullName(request.getFullName().trim())
                 .phone(request.getPhone())
@@ -68,20 +64,16 @@ public class AuthService {
         user = userRepository.save(user);
         log.info("User registered successfully: {}", user.getEmail());
 
-        // Generate tokens
         String accessToken = jwtTokenProvider.generateAccessToken(user.getEmail());
         RefreshToken refreshToken = createRefreshToken(user);
 
         return AuthResponse.of(accessToken, refreshToken.getToken(), UserResponse.fromEntity(user));
     }
 
-    /**
-     * Authenticate user and issue tokens.
-     */
     @Transactional
     public AuthResponse login(LoginRequest request) {
         try {
-            // Spring Security authentication — validates credentials
+
             Authentication authentication = authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(
                             request.getEmail().toLowerCase().trim(),
@@ -96,10 +88,8 @@ public class AuthService {
                 throw new BadRequestException("Account is deactivated");
             }
 
-            // Revoke all existing refresh tokens for this user (single-session policy)
             refreshTokenRepository.revokeAllByUser(user);
 
-            // Generate new tokens
             String accessToken = jwtTokenProvider.generateAccessToken(authentication);
             RefreshToken refreshToken = createRefreshToken(user);
 
@@ -112,10 +102,6 @@ public class AuthService {
         }
     }
 
-    /**
-     * Refresh an access token using a valid refresh token.
-     * Implements refresh token rotation — old token is revoked, new one issued.
-     */
     @Transactional
     public AuthResponse refreshToken(RefreshTokenRequest request) {
         RefreshToken refreshToken = refreshTokenRepository.findByToken(request.getRefreshToken())
@@ -130,11 +116,9 @@ public class AuthService {
             throw new BadCredentialsException("Account is deactivated");
         }
 
-        // Revoke the old refresh token (rotation)
         refreshToken.setRevoked(true);
         refreshTokenRepository.save(refreshToken);
 
-        // Issue new tokens
         String accessToken = jwtTokenProvider.generateAccessToken(user.getEmail());
         RefreshToken newRefreshToken = createRefreshToken(user);
 
@@ -148,46 +132,35 @@ public class AuthService {
                 .orElseThrow(() -> new ResourceNotFoundException("User", "email", email));
     }
 
-    /**
-     * Logout — revoke all refresh tokens for the user and blacklist current access token.
-     */
     @Transactional
     public void logout(String email, String accessToken) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new ResourceNotFoundException("User", "email", email));
 
         refreshTokenRepository.revokeAllByUser(user);
-        
+
         if (accessToken != null) {
             tokenBlacklist.blacklist(accessToken);
         }
-        
+
         log.info("User logged out and token blacklisted: {}", email);
     }
 
-    /**
-     * Change user's password after verifying the old password.
-     */
     @Transactional
     public void changePassword(String email, ChangePasswordRequest request) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new ResourceNotFoundException("User", "email", email));
 
-        // Verify old password
         if (!passwordEncoder.matches(request.getOldPassword(), user.getPasswordHash())) {
             throw new BadRequestException("Incorrect current password");
         }
 
-        // Update password with hashed new password
         user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
         userRepository.save(user);
 
         log.info("Password changed successfully for user: {}", email);
     }
 
-    /**
-     * Set the user's initial 6-digit transaction PIN.
-     */
     @Transactional
     public UserResponse setTransactionPin(String email, String pin) {
         User user = userRepository.findByEmail(email)
@@ -203,9 +176,6 @@ public class AuthService {
         return UserResponse.fromEntity(user);
     }
 
-    /**
-     * Change user's transaction PIN after verifying the old PIN.
-     */
     @Transactional
     public UserResponse changeTransactionPin(String email, String oldPin, String newPin) {
         User user = userRepository.findByEmail(email)
@@ -215,7 +185,6 @@ public class AuthService {
             throw new BadRequestException("Transaction PIN is not set yet.");
         }
 
-        // Verify old PIN
         if (!passwordEncoder.matches(oldPin, user.getTransactionPinHash())) {
             throw new BadRequestException("Incorrect old transaction PIN");
         }
@@ -226,16 +195,28 @@ public class AuthService {
         return UserResponse.fromEntity(user);
     }
 
-    /**
-     * Create a new refresh token and persist it in the database.
-     */
     private RefreshToken createRefreshToken(User user) {
         RefreshToken refreshToken = RefreshToken.builder()
                 .user(user)
                 .token(UUID.randomUUID().toString())
-                .expiryDate(LocalDateTime.now().plusSeconds(refreshTokenExpiration / 1000))
+                .expiryDate(Instant.now().plusMillis(refreshTokenExpiration))
                 .build();
 
         return refreshTokenRepository.save(refreshToken);
+    }
+
+    @Scheduled(cron = "0 0 3 * * *")
+    @Transactional
+    public void purgeExpiredRefreshTokens() {
+        Instant cutoff = Instant.now().minus(7, ChronoUnit.DAYS);
+        int deleted;
+        int totalDeleted = 0;
+        do {
+            deleted = refreshTokenRepository.deleteExpiredOrRevokedBatch(cutoff, 1000);
+            totalDeleted += deleted;
+        } while (deleted == 1000);
+        if (totalDeleted > 0) {
+            log.info("Purged {} expired/revoked refresh tokens", totalDeleted);
+        }
     }
 }

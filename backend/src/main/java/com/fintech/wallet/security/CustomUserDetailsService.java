@@ -27,10 +27,10 @@ public class CustomUserDetailsService implements UserDetailsService {
         return new org.springframework.security.core.userdetails.User(
                 user.getEmail(),
                 user.getPasswordHash(),
-                user.getIsActive(),    // enabled
-                true,                  // accountNonExpired
-                true,                  // credentialsNonExpired
-                true,                  // accountNonLocked
+                user.getIsActive(),
+                true,
+                true,
+                true,
                 Collections.singletonList(
                         new SimpleGrantedAuthority("ROLE_" + user.getRole().name())
                 )

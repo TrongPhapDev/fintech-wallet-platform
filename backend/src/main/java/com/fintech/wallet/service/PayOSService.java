@@ -11,6 +11,7 @@ import com.fintech.wallet.model.Wallet;
 import com.fintech.wallet.repository.TransactionRepository;
 import com.fintech.wallet.repository.WalletRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
@@ -18,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 import vn.payos.PayOS;
 import vn.payos.model.v2.paymentRequests.CreatePaymentLinkRequest;
@@ -25,8 +27,10 @@ import vn.payos.model.v2.paymentRequests.PaymentLinkStatus;
 import vn.payos.model.webhooks.WebhookData;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 @Service
 @RequiredArgsConstructor
@@ -40,6 +44,9 @@ public class PayOSService {
     private final LedgerService ledgerService;
     private final WalletService walletService;
     private final ApplicationEventPublisher eventPublisher;
+
+    @Autowired(required = false)
+    private TransactionTemplate transactionTemplate;
 
     @Value("${payos.client-id}")
     private String clientId;
@@ -68,68 +75,86 @@ public class PayOSService {
                 && "mock".equalsIgnoreCase(apiKey) && "mock".equalsIgnoreCase(checksumKey);
     }
 
-    @Transactional
     public Checkout createPaymentLink(Long userId, BigDecimal amountUsd, String returnUrl, String cancelUrl, String key) {
         boolean simulated = isSimulationEnabled();
         if (!simulated && !isProviderConfigured()) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "PayOS payments are unavailable.");
         }
 
-        Long walletId = walletRepository.findIdByUserId(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("Wallet", "userId", userId));
-        Wallet wallet = walletRepository.findByIdForUpdate(walletId)
-                .orElseThrow(() -> new ResourceNotFoundException("Wallet", "id", walletId));
-        if (wallet.getUser().getRole() != UserRole.USER || !Boolean.TRUE.equals(wallet.getIsActive())
-                || !"USD".equals(wallet.getCurrency())) {
-            throw new BadRequestException("PayOS requires an active USD customer wallet.");
-        }
-
         long amountVnd = amountUsd.multiply(VND_PER_USD).longValueExact();
         String idempotencyKey = "payos:" + userId + ":" + key;
-        var existing = transactionRepository.findByIdempotencyKey(idempotencyKey);
-        if (existing.isPresent()) {
-            Transaction transaction = existing.get();
-            if (!isPayOSDeposit(transaction) || !walletId.equals(transaction.getDestinationWallet().getId())
-                    || transaction.getStatus() != TransactionStatus.PENDING
-                    || transaction.getPayosAmountVnd() != amountVnd || transaction.isPayosSimulated() != simulated) {
-                throw new BadRequestException("This checkout request has already been used.");
+
+        Transaction transaction = inTransaction(() -> {
+            Wallet wallet = walletRepository.findByUserId(userId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Wallet", "userId", userId));
+            if (wallet.getUser().getRole() != UserRole.USER || !Boolean.TRUE.equals(wallet.getIsActive())
+                    || !"USD".equals(wallet.getCurrency())) {
+                throw new BadRequestException("PayOS requires an active USD customer wallet.");
             }
-            return checkout(transaction);
-        }
 
-        Transaction transaction = transactionRepository.save(Transaction.builder()
-                .transactionRef("TXN-" + UUID.randomUUID().toString().substring(0, 12).toUpperCase())
-                .idempotencyKey(idempotencyKey)
-                .destinationWallet(wallet)
-                .type(TransactionType.DEPOSIT)
-                .status(TransactionStatus.PENDING)
-                .amount(amountUsd)
-                .currency(wallet.getCurrency())
-                .description(simulated ? "PayOS Demo Deposit" : "PayOS Deposit")
-                .payosAmountVnd(amountVnd)
-                .payosSimulated(simulated)
-                .build());
+            var existing = transactionRepository.findByIdempotencyKey(idempotencyKey);
+            if (existing.isPresent()) {
+                Transaction existingTxn = existing.get();
+                if (!isPayOSDeposit(existingTxn) || !wallet.getId().equals(existingTxn.getDestinationWallet().getId())
+                        || existingTxn.getStatus() != TransactionStatus.PENDING
+                        || !Objects.equals(existingTxn.getPayosAmountVnd(), amountVnd)
+                        || existingTxn.isPayosSimulated() != simulated) {
+                    throw new BadRequestException("This checkout request has already been used.");
+                }
+                return existingTxn;
+            }
 
-        if (!simulated) {
+            return transactionRepository.save(Transaction.builder()
+                    .transactionRef("TXN-" + UUID.randomUUID().toString().substring(0, 12).toUpperCase())
+                    .idempotencyKey(idempotencyKey)
+                    .destinationWallet(wallet)
+                    .type(TransactionType.DEPOSIT)
+                    .status(TransactionStatus.PENDING)
+                    .amount(amountUsd)
+                    .currency(wallet.getCurrency())
+                    .description(simulated ? "PayOS Demo Deposit" : "PayOS Deposit")
+                    .payosAmountVnd(amountVnd)
+                    .payosSimulated(simulated)
+                    .build());
+        });
+
+        if (!simulated && transaction.getPayosCheckoutUrl() == null) {
+            final Long txnId = transaction.getId();
             try {
                 var response = payOS.paymentRequests().create(CreatePaymentLinkRequest.builder()
-                        .orderCode(transaction.getId())
+                        .orderCode(txnId)
                         .amount(amountVnd)
-                        .description("Deposit #" + transaction.getId())
+                        .description("Deposit #" + txnId)
                         .returnUrl(returnUrl)
                         .cancelUrl(cancelUrl)
                         .build());
 
-                if (!Objects.equals(response.getOrderCode(), transaction.getId())
+                if (!Objects.equals(response.getOrderCode(), txnId)
                         || !Objects.equals(response.getAmount(), amountVnd)
                         || response.getPaymentLinkId() == null || response.getPaymentLinkId().isBlank()
                         || response.getCheckoutUrl() == null || !response.getCheckoutUrl().startsWith("https://")) {
                     throw new IllegalStateException("Unexpected checkout response");
                 }
 
-                transaction.setPayosPaymentLinkId(response.getPaymentLinkId());
-                transaction.setPayosCheckoutUrl(response.getCheckoutUrl());
+                String linkId = response.getPaymentLinkId();
+                String checkoutUrl = response.getCheckoutUrl();
+                transaction = inTransaction(() -> {
+                    Transaction managed = transactionRepository.findByIdForPaymentUpdate(txnId)
+                            .orElseThrow(() -> new ResourceNotFoundException("PayOS checkout", "orderCode", txnId));
+                    managed.setPayosPaymentLinkId(linkId);
+                    managed.setPayosCheckoutUrl(checkoutUrl);
+                    return transactionRepository.save(managed);
+                });
             } catch (Exception error) {
+                inTransaction(() -> {
+                    transactionRepository.findByIdForPaymentUpdate(txnId).ifPresent(managed -> {
+                        if (managed.getStatus() == TransactionStatus.PENDING) {
+                            managed.setStatus(TransactionStatus.FAILED);
+                            transactionRepository.save(managed);
+                        }
+                    });
+                    return null;
+                });
                 throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Could not create the PayOS checkout.", error);
             }
         }
@@ -137,36 +162,50 @@ public class PayOSService {
         return checkout(transaction);
     }
 
-    @Transactional
     public boolean confirmVerifiedPayment(WebhookData payment) {
         if (!isProviderConfigured() || payment.getOrderCode() == null || payment.getAmount() == null
                 || !"00".equals(payment.getCode()) || !"VND".equals(payment.getCurrency())) {
             throw new BadRequestException("Invalid PayOS payment confirmation.");
         }
-        var checkout = transactionRepository.findByIdForPaymentUpdate(payment.getOrderCode()).filter(this::isPayOSDeposit);
-        if (checkout.isEmpty()) return false;
-        Transaction transaction = checkout.get();
-        if (transaction.isPayosSimulated() || !Objects.equals(transaction.getPayosAmountVnd(), payment.getAmount())) {
-            throw new BadRequestException("PayOS confirmation does not match the checkout.");
-        }
-        if (transaction.getPayosPaymentLinkId() == null) {
-            verifyLegacyPaymentLink(transaction, payment);
-        } else if (!transaction.getPayosPaymentLinkId().equals(payment.getPaymentLinkId())) {
-            throw new BadRequestException("PayOS confirmation does not match the checkout.");
-        }
-        creditCheckout(transaction, null);
-        return true;
+
+        String verifiedLegacyLinkId = resolveLegacyLinkOutsideTransaction(payment);
+
+        return Boolean.TRUE.equals(inTransaction(() -> {
+            var checkout = transactionRepository.findByIdForPaymentUpdate(payment.getOrderCode()).filter(this::isPayOSDeposit);
+            if (checkout.isEmpty()) return false;
+            Transaction transaction = checkout.get();
+            if (transaction.isPayosSimulated() || !Objects.equals(transaction.getPayosAmountVnd(), payment.getAmount())) {
+                throw new BadRequestException("PayOS confirmation does not match the checkout.");
+            }
+            if (transaction.getPayosPaymentLinkId() == null) {
+                if (verifiedLegacyLinkId == null) {
+                    throw new BadRequestException("PayOS could not reconcile this existing checkout.");
+                }
+                transaction.setPayosPaymentLinkId(verifiedLegacyLinkId);
+            } else if (!transaction.getPayosPaymentLinkId().equals(payment.getPaymentLinkId())) {
+                throw new BadRequestException("PayOS confirmation does not match the checkout.");
+            }
+            creditCheckout(transaction, null);
+            return true;
+        }));
     }
 
-    private void verifyLegacyPaymentLink(Transaction transaction, WebhookData payment) {
-        var link = payOS.paymentRequests().get(transaction.getId());
+    private String resolveLegacyLinkOutsideTransaction(WebhookData payment) {
+        var existing = transactionRepository.findById(payment.getOrderCode()).filter(this::isPayOSDeposit);
+        if (existing.isEmpty()) return null;
+        Transaction snapshot = existing.get();
+        if (snapshot.getPayosPaymentLinkId() != null) return null;
+        if (snapshot.isPayosSimulated() || !Objects.equals(snapshot.getPayosAmountVnd(), payment.getAmount())) {
+            return null;
+        }
+        var link = payOS.paymentRequests().get(snapshot.getId());
         if (link == null || link.getStatus() != PaymentLinkStatus.PAID || link.getId() == null
                 || !link.getId().equals(payment.getPaymentLinkId())
-                || !Objects.equals(link.getOrderCode(), transaction.getId())
-                || !Objects.equals(link.getAmountPaid(), transaction.getPayosAmountVnd())) {
+                || !Objects.equals(link.getOrderCode(), snapshot.getId())
+                || !Objects.equals(link.getAmountPaid(), snapshot.getPayosAmountVnd())) {
             throw new BadRequestException("PayOS could not reconcile this existing checkout.");
         }
-        transaction.setPayosPaymentLinkId(link.getId());
+        return link.getId();
     }
 
     @Transactional
@@ -179,6 +218,13 @@ public class PayOSService {
             throw new ResourceNotFoundException("PayOS checkout", "orderCode", orderCode);
         }
         creditCheckout(transaction, userId);
+    }
+
+    private <T> T inTransaction(Supplier<T> action) {
+        if (transactionTemplate == null) {
+            return action.get();
+        }
+        return transactionTemplate.execute(status -> action.get());
     }
 
     private Checkout checkout(Transaction transaction) {
@@ -216,14 +262,19 @@ public class PayOSService {
 
         wallet.setBalance(wallet.getBalance().add(transaction.getAmount()));
         transaction.setStatus(TransactionStatus.COMPLETED);
+        transaction.setCompletedAt(Instant.now());
         ledgerService.createDepositEntry(transaction, wallet);
 
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-                walletService.invalidateBalanceCache(walletId);
-            }
-        });
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    walletService.invalidateBalanceCache(walletId);
+                }
+            });
+        } else {
+            walletService.invalidateBalanceCache(walletId);
+        }
         eventPublisher.publishEvent(new TransactionCompletedEvent(this, transaction));
     }
 }

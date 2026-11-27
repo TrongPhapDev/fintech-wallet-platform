@@ -24,7 +24,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.Collections;
 import java.util.List;
 
@@ -60,13 +60,13 @@ class AdminServiceTest {
         adminUser = User.builder()
                 .id(1L).email("admin@fintech.com").fullName("Admin")
                 .passwordHash("h").role(UserRole.ADMIN).isActive(true)
-                .createdAt(LocalDateTime.now()).updatedAt(LocalDateTime.now())
+                .createdAt(Instant.now()).updatedAt(Instant.now())
                 .build();
 
         normalUser = User.builder()
                 .id(2L).email("user@fintech.com").fullName("Normal User")
                 .passwordHash("h").role(UserRole.USER).isActive(true)
-                .createdAt(LocalDateTime.now()).updatedAt(LocalDateTime.now())
+                .createdAt(Instant.now()).updatedAt(Instant.now())
                 .build();
     }
 
@@ -126,7 +126,7 @@ class AdminServiceTest {
                     .sourceWallet(wallet).type(TransactionType.DEPOSIT)
                     .status(TransactionStatus.COMPLETED)
                     .amount(new BigDecimal("1000.00")).currency("USD")
-                    .createdAt(LocalDateTime.now())
+                    .createdAt(Instant.now())
                     .build();
             Page<Transaction> txnPage = new PageImpl<>(List.of(txn), pageable, 1);
 
@@ -179,11 +179,11 @@ class AdminServiceTest {
                     .sourceWallet(wallet).type(TransactionType.TRANSFER)
                     .status(TransactionStatus.COMPLETED)
                     .amount(new BigDecimal("50000.00")).currency("USD")
-                    .createdAt(LocalDateTime.now())
+                    .createdAt(Instant.now())
                     .build();
 
-            when(transactionRepository.findHighValueTransactions(any(BigDecimal.class), any(LocalDateTime.class)))
-                    .thenReturn(List.of(highValueTxn));
+            when(transactionRepository.findHighValueTransactions(any(BigDecimal.class), any(Instant.class), any(Pageable.class)))
+                    .thenReturn(new PageImpl<>(List.of(highValueTxn)));
 
             List<TransactionResponse> result = adminService.detectSuspiciousActivity();
 
@@ -194,8 +194,8 @@ class AdminServiceTest {
         @Test
         @DisplayName("Should return empty list when no suspicious activity")
         void detectSuspicious_NoSuspicious() {
-            when(transactionRepository.findHighValueTransactions(any(), any()))
-                    .thenReturn(Collections.emptyList());
+            when(transactionRepository.findHighValueTransactions(any(), any(), any(Pageable.class)))
+                    .thenReturn(Page.empty());
 
             List<TransactionResponse> result = adminService.detectSuspiciousActivity();
 

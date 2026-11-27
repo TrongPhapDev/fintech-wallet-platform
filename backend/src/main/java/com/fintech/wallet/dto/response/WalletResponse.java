@@ -7,7 +7,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 @Data
 @NoArgsConstructor
@@ -19,7 +19,7 @@ public class WalletResponse {
     private String currency;
     private BigDecimal balance;
     private Boolean isActive;
-    private LocalDateTime createdAt;
+    private Instant createdAt;
     private String ownerFullName;
 
     public static WalletResponse fromEntity(Wallet wallet) {

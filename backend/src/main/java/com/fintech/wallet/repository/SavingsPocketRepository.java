@@ -26,7 +26,14 @@ public interface SavingsPocketRepository extends JpaRepository<SavingsPocket, Lo
     @Query(value = """
         UPDATE savings_pockets
         SET balance = balance + round(balance * 0.0001, 4), updated_at = CURRENT_TIMESTAMP
-        WHERE round(balance * 0.0001, 4) > 0
+        WHERE id IN (
+            SELECT id FROM savings_pockets
+            WHERE round(balance * 0.0001, 4) > 0
+              AND updated_at < CURRENT_TIMESTAMP - INTERVAL '55 seconds'
+            ORDER BY id
+            LIMIT :batchSize
+            FOR UPDATE SKIP LOCKED
+        )
         """, nativeQuery = true)
-    int creditDemoInterest();
+    int creditDemoInterestBatch(@org.springframework.data.repository.query.Param("batchSize") int batchSize);
 }

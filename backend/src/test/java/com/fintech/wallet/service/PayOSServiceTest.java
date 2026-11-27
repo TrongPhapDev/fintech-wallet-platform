@@ -46,8 +46,7 @@ class PayOSServiceTest {
     @Test
     void createsPendingDemoCheckoutAndReturnsSameOrderOnRetry() {
         configure("mock", true);
-        when(wallets.findIdByUserId(4L)).thenReturn(Optional.of(8L));
-        when(wallets.findByIdForUpdate(8L)).thenReturn(Optional.of(wallet));
+        when(wallets.findByUserId(4L)).thenReturn(Optional.of(wallet));
         when(transactions.save(any(Transaction.class))).thenAnswer(invocation -> {
             Transaction checkout = invocation.getArgument(0);
             checkout.setId(25L);

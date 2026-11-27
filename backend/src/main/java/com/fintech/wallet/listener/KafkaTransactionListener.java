@@ -29,9 +29,9 @@ public class KafkaTransactionListener {
     @KafkaListener(topics = KafkaConfig.TOPIC_TRANSACTION_EVENTS, groupId = "fintech-wallet-group")
     public void consumeTransactionEvent(TransactionEvent event) {
         log.info("🔔 [NOTIFICATION SERVICE] Async event received from Kafka! Ref: {}", event.getTransactionRef());
-        log.info("   -> Type: {}, Status: {}, Amount: {} {}", 
+        log.info("   -> Type: {}, Status: {}, Amount: {} {}",
                 event.getType(), event.getStatus(), event.getAmount(), event.getCurrency());
-        
+
         if (event.getSourceWalletNumber() != null) {
             log.info("   -> Debited source wallet: {}", event.getSourceWalletNumber());
         }
@@ -40,25 +40,20 @@ public class KafkaTransactionListener {
         }
         log.info("   -> Description: \"{}\" | Time: {}", event.getDescription(), event.getTimestamp());
 
-        // Simulate processing failure if description contains "fail" or "error"
-        if (event.getDescription() != null && (event.getDescription().toLowerCase().contains("fail") 
+        if (event.getDescription() != null && (event.getDescription().toLowerCase().contains("fail")
                 || event.getDescription().toLowerCase().contains("error"))) {
             log.warn("⚠️ [NOTIFICATION SERVICE] Simulated processing failure for ref: {}", event.getTransactionRef());
             throw new RuntimeException("Simulated processing failure for testing retry mechanism");
         }
 
-        // Here we simulate downstream operations like:
-        // - Sending SMS / push notifications / emails to users
-        // - Triggering external fraud detection analysis
         log.info("🔔 [NOTIFICATION SERVICE] Downstream processing complete for ref: {}", event.getTransactionRef());
 
-        // Reward points asynchronously from event handler
         loyaltyService.rewardPointsForTransaction(event);
     }
 
     @DltHandler
     public void handleDlt(TransactionEvent event, @Header(KafkaHeaders.RECEIVED_TOPIC) String topic) {
-        log.error("❌ [NOTIFICATION SERVICE] Event sent to DLT (Dead Letter Topic): {} for txn ref: {}", 
+        log.error("❌ [NOTIFICATION SERVICE] Event sent to DLT (Dead Letter Topic): {} for txn ref: {}",
                 topic, event.getTransactionRef());
     }
 }

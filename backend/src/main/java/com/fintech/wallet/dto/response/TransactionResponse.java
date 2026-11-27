@@ -10,7 +10,6 @@ import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.time.ZoneId;
 
 @Data
 @NoArgsConstructor
@@ -43,8 +42,7 @@ public class TransactionResponse {
                 .amount(txn.getAmount())
                 .currency(txn.getCurrency())
                 .description(txn.getDescription())
-                // Hibernate exposes the UTC JDBC timestamp as a JVM-local date and time.
-                .createdAt(txn.getCreatedAt() == null ? null : txn.getCreatedAt().atZone(ZoneId.systemDefault()).toInstant())
+                .createdAt(txn.getCreatedAt())
                 .build();
     }
 }

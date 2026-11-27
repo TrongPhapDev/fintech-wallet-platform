@@ -23,7 +23,7 @@ public class JwtTokenProvider {
             @Value("${jwt.secret}") String secret,
             @Value("${jwt.access-token-expiration}") long accessTokenExpiration
     ) {
-        // Pad the secret to ensure it's long enough for HS512
+
         byte[] keyBytes = Decoders.BASE64.decode(
                 java.util.Base64.getEncoder().encodeToString(secret.getBytes())
         );
@@ -31,17 +31,11 @@ public class JwtTokenProvider {
         this.accessTokenExpiration = accessTokenExpiration;
     }
 
-    /**
-     * Generate a JWT access token from a Spring Security Authentication object.
-     */
     public String generateAccessToken(Authentication authentication) {
         UserDetails userDetails = (UserDetails) authentication.getPrincipal();
         return generateAccessToken(userDetails.getUsername());
     }
 
-    /**
-     * Generate a JWT access token from an email (subject).
-     */
     public String generateAccessToken(String email) {
         Date now = new Date();
         Date expiryDate = new Date(now.getTime() + accessTokenExpiration);
@@ -54,9 +48,6 @@ public class JwtTokenProvider {
                 .compact();
     }
 
-    /**
-     * Extract the email (subject) from a JWT token.
-     */
     public String getEmailFromToken(String token) {
         Claims claims = Jwts.parser()
                 .verifyWith(secretKey)
@@ -67,9 +58,6 @@ public class JwtTokenProvider {
         return claims.getSubject();
     }
 
-    /**
-     * Validate a JWT token — checks signature, expiration, and format.
-     */
     public boolean validateToken(String token) {
         try {
             Jwts.parser()

@@ -16,7 +16,6 @@ public class RedisDistributedLockManager {
 
     private final RedisTemplate<String, String> redisTemplate;
 
-    // Lua script to atomically release the lock only if the value matches (the holder released it)
     private static final String RELEASE_SCRIPT =
             "if redis.call('get', KEYS[1]) == ARGV[1] then " +
             "  return redis.call('del', KEYS[1]) " +
@@ -24,14 +23,6 @@ public class RedisDistributedLockManager {
             "  return 0 " +
             "end";
 
-    /**
-     * Acquire a lock.
-     *
-     * @param lockKey    Unique lock identifier
-     * @param lockValue  Owner token identifying who holds the lock (e.g., UUID)
-     * @param leaseTime  Lock expiration time
-     * @return true if lock was successfully acquired, false otherwise
-     */
     public boolean acquireLock(String lockKey, String lockValue, Duration leaseTime) {
         try {
             Boolean success = redisTemplate.opsForValue().setIfAbsent(lockKey, lockValue, leaseTime);
@@ -46,13 +37,6 @@ public class RedisDistributedLockManager {
         }
     }
 
-    /**
-     * Release a lock.
-     *
-     * @param lockKey    Unique lock identifier
-     * @param lockValue  Owner token that was used to acquire the lock
-     * @return true if lock was successfully released, false otherwise
-     */
     public boolean releaseLock(String lockKey, String lockValue) {
         try {
             DefaultRedisScript<Long> redisScript = new DefaultRedisScript<>(RELEASE_SCRIPT, Long.class);

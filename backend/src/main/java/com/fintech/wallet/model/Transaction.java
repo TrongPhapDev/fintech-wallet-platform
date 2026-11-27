@@ -5,10 +5,11 @@ import com.fintech.wallet.enums.TransactionType;
 import jakarta.persistence.*;
 import lombok.*;
 import org.springframework.data.annotation.CreatedDate;
+import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 @Entity
 @Table(name = "transactions")
@@ -38,7 +39,6 @@ public class Transaction {
     @JoinColumn(name = "destination_wallet_id")
     private Wallet destinationWallet;
 
-    // Search by indexed foreign keys before loading wallet numbers for display.
     @Column(name = "source_wallet_id", insertable = false, updatable = false)
     private Long sourceWalletId;
 
@@ -77,5 +77,12 @@ public class Transaction {
 
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
+    private Instant createdAt;
+
+    @LastModifiedDate
+    @Column(name = "updated_at", nullable = false)
+    private Instant updatedAt;
+
+    @Column(name = "completed_at")
+    private Instant completedAt;
 }

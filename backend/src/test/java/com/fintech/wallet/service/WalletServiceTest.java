@@ -22,7 +22,7 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -78,8 +78,8 @@ class WalletServiceTest {
                 .currency("USD")
                 .version(0L)
                 .isActive(true)
-                .createdAt(LocalDateTime.now())
-                .updatedAt(LocalDateTime.now())
+                .createdAt(Instant.now())
+                .updatedAt(Instant.now())
                 .build();
     }
 
@@ -98,8 +98,8 @@ class WalletServiceTest {
             when(walletRepository.save(any(Wallet.class))).thenAnswer(invocation -> {
                 Wallet w = invocation.getArgument(0);
                 w.setId(10L);
-                w.setCreatedAt(LocalDateTime.now());
-                w.setUpdatedAt(LocalDateTime.now());
+                w.setCreatedAt(Instant.now());
+                w.setUpdatedAt(Instant.now());
                 return w;
             });
 
@@ -143,11 +143,10 @@ class WalletServiceTest {
     class GetWalletTests {
 
         @Test
-        @DisplayName("Should get wallet by user ID with no cached balance")
+        @DisplayName("Should get wallet by user ID and refresh Redis balance cache")
         void getWallet_NoCache() {
             when(walletRepository.findByUserId(1L)).thenReturn(Optional.of(testWallet));
             when(redisTemplate.opsForValue()).thenReturn(valueOperations);
-            when(valueOperations.get("balance:10")).thenReturn(null);
 
             WalletResponse response = walletService.getWalletByUserId(1L);
 
@@ -155,21 +154,19 @@ class WalletServiceTest {
             assertThat(response.getWalletNumber()).isEqualTo("WLT-ABCD1234");
             assertThat(response.getBalance()).isEqualByComparingTo(new BigDecimal("5000.00"));
 
-            // Should cache the balance
+            // Should cache the authoritative balance from DB
             verify(valueOperations).set(eq("balance:10"), eq("5000.0000"), any());
         }
 
         @Test
-        @DisplayName("Should return cached balance when available in Redis")
+        @DisplayName("Should always return authoritative DB balance without stale cache overwrite")
         void getWallet_CachedBalance() {
             when(walletRepository.findByUserId(1L)).thenReturn(Optional.of(testWallet));
             when(redisTemplate.opsForValue()).thenReturn(valueOperations);
-            when(valueOperations.get("balance:10")).thenReturn("7500.5000");
 
             WalletResponse response = walletService.getWalletByUserId(1L);
 
-            // Should use the cached value instead of the DB value
-            assertThat(response.getBalance()).isEqualByComparingTo(new BigDecimal("7500.5000"));
+            assertThat(response.getBalance()).isEqualByComparingTo(new BigDecimal("5000.0000"));
         }
 
         @Test
@@ -249,7 +246,7 @@ class WalletServiceTest {
         @DisplayName("Should return performance data with baselines when no transactions")
         void getPerformance_NoTransactions() {
             when(walletRepository.findByUserId(1L)).thenReturn(Optional.of(testWallet));
-            when(transactionRepository.findCompletedTransactionsInPeriod(eq(10L), any(), any()))
+            when(transactionRepository.sumCompletedAmountByMonth(eq(10L), any(), any()))
                     .thenReturn(Collections.emptyList());
 
             List<WalletPerformanceResponse> result = walletService.getWalletPerformance(1L);
@@ -262,17 +259,16 @@ class WalletServiceTest {
         }
 
         @Test
-        @DisplayName("Should add transaction amounts to baseline for current year")
+        @DisplayName("Should add aggregated monthly transaction amounts to baseline for current year")
         void getPerformance_WithTransactions() {
-            Transaction juneTxn = Transaction.builder()
-                    .id(1L)
-                    .amount(new BigDecimal("5000.00"))
-                    .createdAt(LocalDateTime.of(LocalDateTime.now().getYear(), 6, 15, 10, 0))
-                    .build();
+            TransactionRepository.MonthlyTotalProjection juneRow = new TransactionRepository.MonthlyTotalProjection() {
+                @Override public Integer getMonthNum() { return 6; }
+                @Override public BigDecimal getTotalAmount() { return new BigDecimal("5000.00"); }
+            };
 
             when(walletRepository.findByUserId(1L)).thenReturn(Optional.of(testWallet));
-            when(transactionRepository.findCompletedTransactionsInPeriod(eq(10L), any(), any()))
-                    .thenReturn(List.of(juneTxn));
+            when(transactionRepository.sumCompletedAmountByMonth(eq(10L), any(), any()))
+                    .thenReturn(List.of(juneRow));
 
             List<WalletPerformanceResponse> result = walletService.getWalletPerformance(1L);
 

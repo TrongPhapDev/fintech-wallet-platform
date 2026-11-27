@@ -25,7 +25,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.*;
@@ -95,13 +95,12 @@ class TransactionServiceTest {
                     .build();
 
             when(transactionRepository.findByIdempotencyKey("wd-key-001")).thenReturn(Optional.empty());
-            when(walletRepository.findByUserId(1L)).thenReturn(Optional.of(testWallet));
-            when(walletRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(testWallet));
+            when(walletRepository.findByUserIdForUpdate(1L)).thenReturn(Optional.of(testWallet));
             when(walletRepository.save(any(Wallet.class))).thenReturn(testWallet);
             when(transactionRepository.save(any(Transaction.class))).thenAnswer(invocation -> {
                 Transaction txn = invocation.getArgument(0);
                 txn.setId(101L);
-                txn.setCreatedAt(LocalDateTime.now());
+                txn.setCreatedAt(Instant.now());
                 return txn;
             });
 
@@ -126,8 +125,7 @@ class TransactionServiceTest {
                     .build();
 
             when(transactionRepository.findByIdempotencyKey("wd-key-insuf")).thenReturn(Optional.empty());
-            when(walletRepository.findByUserId(1L)).thenReturn(Optional.of(testWallet));
-            when(walletRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(testWallet));
+            when(walletRepository.findByUserIdForUpdate(1L)).thenReturn(Optional.of(testWallet));
 
             assertThatThrownBy(() -> transactionService.withdraw(1L, request))
                     .isInstanceOf(InsufficientBalanceException.class)
@@ -147,7 +145,7 @@ class TransactionServiceTest {
                     .amount(new BigDecimal("500.00"))
                     .description("Withdrawal")
                     .currency("USD")
-                    .createdAt(LocalDateTime.now())
+                    .createdAt(Instant.now())
                     .build();
 
             WithdrawRequest request = WithdrawRequest.builder()
@@ -156,8 +154,7 @@ class TransactionServiceTest {
                     .build();
 
             when(transactionRepository.findByIdempotencyKey("wd-key-dup")).thenReturn(Optional.of(existing));
-            when(walletRepository.findByUserId(1L)).thenReturn(Optional.of(testWallet));
-            when(walletRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(testWallet));
+            when(walletRepository.findByUserIdForUpdate(1L)).thenReturn(Optional.of(testWallet));
 
             TransactionResponse response = transactionService.withdraw(1L, request);
             assertThat(response.getTransactionRef()).isEqualTo("TXN-WD-EXISTING");
@@ -170,8 +167,7 @@ class TransactionServiceTest {
             var existing = Transaction.builder().sourceWallet(otherWallet).type(TransactionType.WITHDRAWAL)
                     .amount(BigDecimal.TEN).description("Withdrawal").build();
             var request = WithdrawRequest.builder().amount(BigDecimal.TEN).idempotencyKey("already-used").build();
-            when(walletRepository.findByUserId(1L)).thenReturn(Optional.of(testWallet));
-            when(walletRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(testWallet));
+            when(walletRepository.findByUserIdForUpdate(1L)).thenReturn(Optional.of(testWallet));
             when(transactionRepository.findByIdempotencyKey("already-used")).thenReturn(Optional.of(existing));
 
             assertThatThrownBy(() -> transactionService.withdraw(1L, request))
@@ -227,7 +223,7 @@ class TransactionServiceTest {
             when(transactionRepository.save(any(Transaction.class))).thenAnswer(invocation -> {
                 Transaction txn = invocation.getArgument(0);
                 txn.setId(200L);
-                txn.setCreatedAt(LocalDateTime.now());
+                txn.setCreatedAt(Instant.now());
                 return txn;
             });
 
@@ -269,7 +265,7 @@ class TransactionServiceTest {
             when(transactionRepository.save(any(Transaction.class))).thenAnswer(invocation -> {
                 Transaction txn = invocation.getArgument(0);
                 txn.setId(201L);
-                txn.setCreatedAt(LocalDateTime.now());
+                txn.setCreatedAt(Instant.now());
                 return txn;
             });
 
@@ -345,7 +341,7 @@ class TransactionServiceTest {
                     .amount(new BigDecimal("500.00"))
                     .description("Transfer")
                     .currency("USD")
-                    .createdAt(LocalDateTime.now())
+                    .createdAt(Instant.now())
                     .build();
 
             TransferRequest request = TransferRequest.builder()
@@ -382,13 +378,12 @@ class TransactionServiceTest {
                     .build();
 
             when(transactionRepository.findByIdempotencyKey("bill-key-001")).thenReturn(Optional.empty());
-            when(walletRepository.findByUserId(1L)).thenReturn(Optional.of(testWallet));
-            when(walletRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(testWallet));
+            when(walletRepository.findByUserIdForUpdate(1L)).thenReturn(Optional.of(testWallet));
             when(walletRepository.save(any(Wallet.class))).thenReturn(testWallet);
             when(transactionRepository.save(any(Transaction.class))).thenAnswer(invocation -> {
                 Transaction txn = invocation.getArgument(0);
                 txn.setId(300L);
-                txn.setCreatedAt(LocalDateTime.now());
+                txn.setCreatedAt(Instant.now());
                 return txn;
             });
 
@@ -413,8 +408,7 @@ class TransactionServiceTest {
                     .build();
 
             when(transactionRepository.findByIdempotencyKey("bill-key-insuf")).thenReturn(Optional.empty());
-            when(walletRepository.findByUserId(1L)).thenReturn(Optional.of(testWallet));
-            when(walletRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(testWallet));
+            when(walletRepository.findByUserIdForUpdate(1L)).thenReturn(Optional.of(testWallet));
 
             assertThatThrownBy(() -> transactionService.payBill(1L, request))
                     .isInstanceOf(InsufficientBalanceException.class);

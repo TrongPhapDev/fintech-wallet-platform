@@ -23,7 +23,7 @@ import java.util.*;
 
 @Aspect
 @Component
-// Let Spring expose the invocation before binding @annotation, while still locking before the transaction.
+
 @Order(Ordered.HIGHEST_PRECEDENCE + 2)
 @RequiredArgsConstructor
 @Slf4j
@@ -36,8 +36,7 @@ public class DistributedLockAspect {
     @Around("@annotation(distributedLock)")
     public Object lock(ProceedingJoinPoint joinPoint, DistributedLock distributedLock) throws Throwable {
         List<String> rawKeys = resolveKeys(joinPoint, distributedLock);
-        
-        // Remove duplicates and sort keys alphabetically to prevent deadlocks
+
         List<String> sortedKeys = new ArrayList<>(new LinkedHashSet<>(rawKeys));
         Collections.sort(sortedKeys);
 
@@ -68,11 +67,10 @@ public class DistributedLockAspect {
                     allAcquired = true;
                     break;
                 } else {
-                    // Release what we acquired so far to avoid locking others during wait
+
                     releaseLocks(acquiredKeys, ownerToken);
                     acquiredKeys.clear();
-                    
-                    // Sleep and retry after a short delay (e.g. 50ms)
+
                     Thread.sleep(50);
                 }
             }

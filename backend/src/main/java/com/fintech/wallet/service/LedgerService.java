@@ -46,6 +46,18 @@ public class LedgerService {
                 clearingEntry(txn, ClearingAccount.DEMO_BILL_PAYMENT_CLEARING, EntryType.CREDIT)));
     }
 
+    public void createSavingsDepositEntry(Transaction txn, Wallet wallet) {
+        ledgerEntryRepository.saveAll(List.of(
+                walletEntry(txn, wallet, EntryType.DEBIT),
+                clearingEntry(txn, ClearingAccount.SAVINGS_POOL_CLEARING, EntryType.CREDIT)));
+    }
+
+    public void createSavingsWithdrawalEntry(Transaction txn, Wallet wallet) {
+        ledgerEntryRepository.saveAll(List.of(
+                walletEntry(txn, wallet, EntryType.CREDIT),
+                clearingEntry(txn, ClearingAccount.SAVINGS_POOL_CLEARING, EntryType.DEBIT)));
+    }
+
     private LedgerEntry walletEntry(Transaction txn, Wallet wallet, EntryType type) {
         return LedgerEntry.builder()
                 .transaction(txn).wallet(wallet).entryType(type)

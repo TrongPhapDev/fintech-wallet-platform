@@ -7,7 +7,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 @Data
 @NoArgsConstructor
@@ -20,7 +20,7 @@ public class UserResponse {
     private String phone;
     private UserRole role;
     private Boolean isActive;
-    private LocalDateTime createdAt;
+    private Instant createdAt;
     private Boolean hasTransactionPin;
 
     public static UserResponse fromEntity(User user) {

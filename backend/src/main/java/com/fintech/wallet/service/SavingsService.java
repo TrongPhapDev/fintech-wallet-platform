@@ -4,7 +4,6 @@ import com.fintech.wallet.enums.TransactionStatus;
 import com.fintech.wallet.enums.TransactionType;
 import com.fintech.wallet.exception.InsufficientBalanceException;
 import com.fintech.wallet.exception.ResourceNotFoundException;
-import com.fintech.wallet.lock.RedisDistributedLockManager;
 import com.fintech.wallet.model.SavingsPocket;
 import com.fintech.wallet.model.Transaction;
 import com.fintech.wallet.model.Wallet;
@@ -19,7 +18,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -28,15 +26,12 @@ import java.util.UUID;
 @Slf4j
 public class SavingsService {
 
-    private static final String INTEREST_JOB_LOCK_KEY = "lock:job:savings-interest";
     private static final int INTEREST_BATCH_SIZE = 500;
 
     private final SavingsPocketRepository savingsPocketRepository;
     private final WalletRepository walletRepository;
     private final TransactionRepository transactionRepository;
     private final LedgerService ledgerService;
-    private final WalletService walletService;
-    private final RedisDistributedLockManager lockManager;
 
     @Value("${app.demo.enabled:false}")
     private boolean demoEnabled;
@@ -67,7 +62,6 @@ public class SavingsService {
 
     @Transactional
     public SavingsPocket depositToSavings(Long userId, BigDecimal amount) {
-
         Wallet wallet = lockWallet(userId);
 
         if (wallet.getBalance().compareTo(amount) < 0) {
@@ -100,15 +94,12 @@ public class SavingsService {
                 .build());
         ledgerService.createSavingsDepositEntry(txn, wallet);
 
-        walletService.invalidateBalanceCacheAfterCommit(wallet.getId());
-
         log.info("Deposited {} to savings pocket for user {} (ref: {})", amount, userId, txn.getTransactionRef());
         return savedPocket;
     }
 
     @Transactional
     public SavingsPocket withdrawFromSavings(Long userId, BigDecimal amount) {
-
         Wallet wallet = lockWallet(userId);
         SavingsPocket pocket = loadOrCreateLockedPocket(wallet);
 
@@ -140,8 +131,6 @@ public class SavingsService {
                 .build());
         ledgerService.createSavingsWithdrawalEntry(txn, wallet);
 
-        walletService.invalidateBalanceCacheAfterCommit(wallet.getId());
-
         log.info("Withdrew {} from savings pocket to main wallet for user {} (ref: {})",
                 amount, userId, txn.getTransactionRef());
         return pocket;
@@ -153,17 +142,9 @@ public class SavingsService {
         if (!demoEnabled) {
             return;
         }
-        String ownerToken = UUID.randomUUID().toString();
-        if (!lockManager.acquireLock(INTEREST_JOB_LOCK_KEY, ownerToken, Duration.ofSeconds(50))) {
-            return;
-        }
-        try {
-            int updated;
-            do {
-                updated = savingsPocketRepository.creditDemoInterestBatch(INTEREST_BATCH_SIZE);
-            } while (updated == INTEREST_BATCH_SIZE);
-        } finally {
-            lockManager.releaseLock(INTEREST_JOB_LOCK_KEY, ownerToken);
-        }
+        int updated;
+        do {
+            updated = savingsPocketRepository.creditDemoInterestBatch(INTEREST_BATCH_SIZE);
+        } while (updated == INTEREST_BATCH_SIZE);
     }
 }

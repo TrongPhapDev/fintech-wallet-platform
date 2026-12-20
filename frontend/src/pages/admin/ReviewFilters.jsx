@@ -9,7 +9,7 @@ export default function ReviewFilters({ policies, handleTogglePolicy, handleUpda
       </h2>
       <p className="page-subtitle">Rules, review statuses and notes are saved in this browser.</p>
       <div className="policy-settings-grid">
-        {/* Policy 1: High Value */}
+
         <div className="policy-setting-card">
           <div className="policy-header">
             <div>
@@ -46,7 +46,6 @@ export default function ReviewFilters({ policies, handleTogglePolicy, handleUpda
           )}
         </div>
 
-        {/* Policy 2: Frequent payments and transfers */}
         <div className="policy-setting-card">
           <div className="policy-header">
             <div>
@@ -83,7 +82,6 @@ export default function ReviewFilters({ policies, handleTogglePolicy, handleUpda
           )}
         </div>
 
-        {/* Policy 3: Midnight watch */}
         <div className="policy-setting-card">
           <div className="policy-header">
             <div>
@@ -110,3 +108,4 @@ export default function ReviewFilters({ policies, handleTogglePolicy, handleUpda
     </div>
   );
 }
+

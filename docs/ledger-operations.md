@@ -9,8 +9,10 @@ The ledger follows the app's existing wallet convention. A debit reduces the wal
 | Demo deposit | `DEMO_DEPOSIT_CLEARING` | Customer wallet |
 | Withdrawal | Customer wallet | `WITHDRAWAL_CLEARING` |
 | Demo bill payment | Customer wallet | `DEMO_BILL_PAYMENT_CLEARING` |
+| Savings deposit | Customer wallet | `SAVINGS_POOL_CLEARING` |
+| Savings withdrawal | `SAVINGS_POOL_CLEARING` | Customer wallet |
 
-Clearing postings record movements inside the app's ledger. A withdrawal posting records the wallet debit. Use an external payout record to establish that a payout has settled. Savings is outside this ledger flow and still has its own balance records.
+Clearing postings record movements inside the app's ledger. A withdrawal posting records the wallet debit. Use an external payout record to establish that a payout has settled. Ledger entries are protected against modification by a PostgreSQL `BEFORE UPDATE OR DELETE` immutability trigger (`trg_ledger_immutable`).
 
 ## Reconciliation
 
@@ -53,11 +55,8 @@ Start PostgreSQL, Redis and the backend on separate loopback ports using a dispo
 
 ```powershell
 $env:LEDGER_TEST_DEMO = 'true'
-$env:LEDGER_TEST_REDIS_PORT = '56379'
 node load-test/ledger-concurrency.mjs http://127.0.0.1:58080
 ```
-
-`LEDGER_TEST_REDIS_PORT` enables a direct check that the five cached balances match the final API balances.
 
 Use the returned run ID to verify the database. The expected counts are 43 completed transactions, 86 postings and zero reconciliation issues for the run.
 
@@ -76,4 +75,4 @@ WHERE t.status = 'COMPLETED'
 
 For query profiling, load representative wallets and transactions into an isolated database, run `ANALYZE`, and use `EXPLAIN (ANALYZE, BUFFERS)` for wallet history, history search, the admin activity list and the admin high-value count. In the local PostgreSQL 16 fixture with 30,000 transactions and 1,000 wallets, the history search went from a sequential scan at 24.9 ms to a scan using the source and destination indexes at 1.3 ms. The plain history page took 0.8 ms, the admin first page 0.4 ms and the high-value count 0.7 ms. These are local SQL execution times with buffers already cached.
 
-The concurrency fixture used PostgreSQL 16.4, Redis 2.8.19, and mock PayOS. The 32 concurrent transfers targeted the same wallet. The run recorded 55 timed requests, six lock retries and a 5.13 s p95 including retries. Final balances matched Redis, and PostgreSQL reconciliation returned zero issues for the run. The isolated configuration had reduced bcrypt cost and a disconnected Kafka broker with a short producer timeout.
+The concurrency script exercises 32 concurrent transfers targeting the same wallet, 8 duplicate idempotency retries, 8 concurrent withdrawals competing for the remaining balance, and verifies that final API balances match PostgreSQL with zero `ledger_reconciliation` issues.

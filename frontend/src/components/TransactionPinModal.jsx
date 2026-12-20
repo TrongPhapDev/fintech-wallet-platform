@@ -31,7 +31,6 @@ export default function TransactionPinModal({ isOpen, onClose, onSubmit, title, 
     newPin[idx] = val;
     setPin(newPin);
 
-    // Auto-focus next input field
     if (val !== '' && idx < 5) {
       inputRefs.current[idx + 1]?.focus();
     }
@@ -106,7 +105,7 @@ export default function TransactionPinModal({ isOpen, onClose, onSubmit, title, 
             <X size={18} />
           </button>
         </div>
-        
+
         <div style={{ textAlign: 'center', marginBottom: 20 }}>
           <div style={{
             width: 48, height: 48, borderRadius: '50%', background: 'rgba(59, 130, 246, 0.1)',
@@ -159,10 +158,10 @@ export default function TransactionPinModal({ isOpen, onClose, onSubmit, title, 
             <button type="button" className="btn btn-outline" style={{ flex: 1 }} onClick={onClose} disabled={submitting}>
               Cancel
             </button>
-            <button 
-              type="submit" 
-              className="btn btn-primary" 
-              style={{ flex: 1 }} 
+            <button
+              type="submit"
+              className="btn btn-primary"
+              style={{ flex: 1 }}
               disabled={submitting}
             >
               {submitting ? 'Please wait…' : confirmLabel}
@@ -173,3 +172,4 @@ export default function TransactionPinModal({ isOpen, onClose, onSubmit, title, 
     </div>
   );
 }
+

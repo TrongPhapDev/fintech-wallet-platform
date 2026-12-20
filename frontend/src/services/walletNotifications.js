@@ -1,7 +1,6 @@
 import { formatWalletMoney } from './walletFormat.js';
 import { transactionDescription } from './transactionStatus.js';
 
-// Older versions stored these titles verbatim in localStorage.
 const legacyTitles = new Map([
   ['Nạp tiền thành công', 'Deposit completed'],
   ['Rút tiền thành công', 'Withdrawal completed'],
@@ -66,3 +65,4 @@ export function localizeSavedNotifications(notifications) {
     return { ...notification, ...copy };
   });
 }
+

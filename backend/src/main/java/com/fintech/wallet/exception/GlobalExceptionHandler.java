@@ -41,12 +41,6 @@ public class GlobalExceptionHandler {
         return buildResponse(HttpStatus.BAD_REQUEST, "INSUFFICIENT_BALANCE", ex.getMessage(), request);
     }
 
-    @ExceptionHandler(LockAcquisitionException.class)
-    public ResponseEntity<ApiErrorResponse> handleLockAcquisition(LockAcquisitionException ex, HttpServletRequest request) {
-        log.warn("Lock acquisition failed: {}", ex.getMessage());
-        return buildResponse(HttpStatus.LOCKED, "LOCK_ACQUISITION_FAILED", ex.getMessage(), request);
-    }
-
     @ExceptionHandler(DuplicateResourceException.class)
     public ResponseEntity<ApiErrorResponse> handleDuplicate(DuplicateResourceException ex, HttpServletRequest request) {
         log.warn("Duplicate resource: {}", ex.getMessage());

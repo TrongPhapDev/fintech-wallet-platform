@@ -6,7 +6,6 @@
   --bg-popover: #ffffff;
   --bg-muted: #eceff1;
 
-
   --accent-primary: #185695;
   --accent-secondary: #27272a;
   --accent-success: #17603a;
@@ -16,7 +15,6 @@
   --accent-warning: #73500c;
   --accent-info: #0ea5e9;
 
-
   --text-primary: #171c20;
   --text-secondary: #48525b;
   --text-muted: #59636b;
@@ -24,21 +22,17 @@
   --text-deposit: #059669;
   --text-withdrawal: #dc2626;
 
-
   --border-default: #dce0e3;
   --border-hover: #d4d4d8;
   --border-focus: #185695;
-
 
   --shadow-sm: none;
   --shadow-md: none;
   --shadow-lg: none;
 
-
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 8px;
-
 
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   font-size: 14px;
@@ -108,3 +102,4 @@
   --text-secondary: #4b5b74;
   --text-muted: #5e6d85;
 }
+

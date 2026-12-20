@@ -17,7 +17,7 @@ export default function AdminReview() {
   const [loading, setLoading] = useState(true);
   const [reviewError, setReviewError] = useState(false);
   const [allTransactionsForScan, setAllTransactionsForScan] = useState([]);
-  const [securityFilter, setSecurityFilter] = useState('ALL'); // 'ALL', 'ACTIVE', 'RESOLVED'
+  const [securityFilter, setSecurityFilter] = useState('ALL');
   const [selectedAlert, setSelectedAlert] = useState(null);
   const [selectedAlertOwner, setSelectedAlertOwner] = useState(null);
   const [ownerLoading, setOwnerLoading] = useState(false);
@@ -182,7 +182,7 @@ export default function AdminReview() {
         </section>
       ) : (
         <div className="security-dashboard">
-          {/* KPI Mini-Row */}
+
           <div className="kpi-row">
             <div className="kpi-card-mini">
               <div className="kpi-icon-wrapper" style={{
@@ -224,7 +224,6 @@ export default function AdminReview() {
             </div>
           </div>
 
-          {/* Compliance Table Container */}
           <section className="table-container" aria-labelledby="admin-review-title">
             <div className="table-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
@@ -329,3 +328,4 @@ export default function AdminReview() {
     </AdminPage>
   );
 }
+

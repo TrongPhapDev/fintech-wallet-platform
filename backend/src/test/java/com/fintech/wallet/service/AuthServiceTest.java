@@ -37,16 +37,6 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-/**
- * Unit tests for AuthService.
- *
- * Tests cover:
- * - Register: success, duplicate email
- * - Login: success, bad credentials, deactivated account
- * - Refresh Token: success, invalid token, expired token
- * - Logout: success with token blacklisting
- * - Change Password: success, incorrect old password
- */
 @ExtendWith(MockitoExtension.class)
 class AuthServiceTest {
 
@@ -70,7 +60,7 @@ class AuthServiceTest {
 
     @BeforeEach
     void setUp() {
-        // Set refresh token expiration via reflection (normally injected by @Value)
+
         ReflectionTestUtils.setField(authService, "refreshTokenExpiration", 604800000L);
 
         testUser = User.builder()
@@ -81,8 +71,6 @@ class AuthServiceTest {
                 .isActive(true)
                 .build();
     }
-
-    // ==================== REGISTER TESTS ====================
 
     @Nested
     @DisplayName("Register Tests")
@@ -142,8 +130,6 @@ class AuthServiceTest {
         }
     }
 
-    // ==================== LOGIN TESTS ====================
-
     @Nested
     @DisplayName("Login Tests")
     class LoginTests {
@@ -173,7 +159,6 @@ class AuthServiceTest {
             assertThat(response.getAccessToken()).isEqualTo("jwt-token");
             assertThat(response.getUser().getEmail()).isEqualTo("test@fintech.com");
 
-            // Verify old refresh tokens are revoked
             verify(refreshTokenRepository).revokeAllByUser(testUser);
         }
 
@@ -212,8 +197,6 @@ class AuthServiceTest {
         }
     }
 
-    // ==================== REFRESH TOKEN TESTS ====================
-
     @Nested
     @DisplayName("Refresh Token Tests")
     class RefreshTokenTests {
@@ -244,7 +227,7 @@ class AuthServiceTest {
             AuthResponse response = authService.refreshToken(request);
 
             assertThat(response.getAccessToken()).isEqualTo("new-jwt-token");
-            // Old token should be revoked (rotation)
+
             assertThat(existingToken.getRevoked()).isTrue();
         }
 
@@ -269,7 +252,7 @@ class AuthServiceTest {
                     .id(1L)
                     .token("expired-token")
                     .user(testUser)
-                    .expiryDate(Instant.now().minus(1, ChronoUnit.DAYS)) // Expired
+                    .expiryDate(Instant.now().minus(1, ChronoUnit.DAYS))
                     .revoked(false)
                     .build();
 
@@ -284,8 +267,6 @@ class AuthServiceTest {
                     .hasMessageContaining("expired or revoked");
         }
     }
-
-    // ==================== LOGOUT TESTS ====================
 
     @Nested
     @DisplayName("Logout Tests")
@@ -313,8 +294,6 @@ class AuthServiceTest {
             verify(tokenBlacklist, never()).blacklist(any());
         }
     }
-
-    // ==================== CHANGE PASSWORD TESTS ====================
 
     @Nested
     @DisplayName("Change Password Tests")
@@ -356,8 +335,6 @@ class AuthServiceTest {
             verify(userRepository, never()).save(any());
         }
     }
-
-    // ==================== TRANSACTION PIN TESTS ====================
 
     @Nested
     @DisplayName("Transaction PIN Tests")

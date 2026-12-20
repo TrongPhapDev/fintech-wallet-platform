@@ -1,22 +1,21 @@
 package com.fintech.wallet.service;
 
+import com.fintech.wallet.dto.request.BillPaymentRequest;
 import com.fintech.wallet.dto.request.TransferRequest;
 import com.fintech.wallet.dto.request.WithdrawRequest;
-import com.fintech.wallet.dto.request.BillPaymentRequest;
 import com.fintech.wallet.dto.response.TransactionResponse;
 import com.fintech.wallet.enums.TransactionStatus;
 import com.fintech.wallet.enums.TransactionType;
 import com.fintech.wallet.enums.UserRole;
+import com.fintech.wallet.event.TransactionCompletedEvent;
 import com.fintech.wallet.exception.BadRequestException;
-import com.fintech.wallet.exception.InsufficientBalanceException;
 import com.fintech.wallet.exception.DuplicateResourceException;
+import com.fintech.wallet.exception.InsufficientBalanceException;
 import com.fintech.wallet.exception.ResourceNotFoundException;
 import com.fintech.wallet.model.Transaction;
 import com.fintech.wallet.model.Wallet;
 import com.fintech.wallet.repository.TransactionRepository;
 import com.fintech.wallet.repository.WalletRepository;
-import com.fintech.wallet.event.TransactionCompletedEvent;
-import com.fintech.wallet.lock.DistributedLock;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -39,13 +38,10 @@ public class TransactionService {
     private final TransactionRepository transactionRepository;
     private final WalletRepository walletRepository;
     private final LedgerService ledgerService;
-    private final WalletService walletService;
     private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    @DistributedLock(keys = {"'lock:wallet:' + #userId"})
     public TransactionResponse withdraw(Long userId, WithdrawRequest request) {
-
         Wallet wallet = walletRepository.findByUserIdForUpdate(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Wallet", "userId", userId));
 
@@ -79,8 +75,6 @@ public class TransactionService {
 
         ledgerService.createWithdrawalEntry(txn, wallet);
 
-        walletService.invalidateBalanceCacheAfterCommit(wallet.getId());
-
         log.info("Withdrawal completed: {} {} from wallet {} (ref: {})",
                 request.getAmount(), wallet.getCurrency(), wallet.getWalletNumber(), txn.getTransactionRef());
 
@@ -91,7 +85,6 @@ public class TransactionService {
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public TransactionResponse transfer(Long userId, TransferRequest request) {
-
         Long sourceId = walletRepository.findIdByUserId(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Wallet", "userId", userId));
 
@@ -157,9 +150,6 @@ public class TransactionService {
 
         ledgerService.createTransferEntries(txn, sourceWallet, destWallet);
 
-        walletService.invalidateBalanceCacheAfterCommit(sourceWallet.getId());
-        walletService.invalidateBalanceCacheAfterCommit(destWallet.getId());
-
         log.info("Transfer completed: {} {} from wallet {} to wallet {} (ref: {})",
                 request.getAmount(), sourceWallet.getCurrency(),
                 sourceWallet.getWalletNumber(), destWallet.getWalletNumber(),
@@ -171,9 +161,7 @@ public class TransactionService {
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    @DistributedLock(keys = {"'lock:wallet:' + #userId"})
     public TransactionResponse payBill(Long userId, BillPaymentRequest request) {
-
         Wallet wallet = walletRepository.findByUserIdForUpdate(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Wallet", "userId", userId));
 
@@ -206,8 +194,6 @@ public class TransactionService {
         txn = transactionRepository.save(txn);
 
         ledgerService.createBillPaymentEntry(txn, wallet);
-
-        walletService.invalidateBalanceCacheAfterCommit(wallet.getId());
 
         log.info("Bill payment completed: {} {} for {} (ref: {})",
                 request.getAmount(), wallet.getCurrency(), request.getBillType(), txn.getTransactionRef());

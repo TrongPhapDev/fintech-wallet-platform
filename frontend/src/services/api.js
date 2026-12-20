@@ -16,8 +16,6 @@ const client = axios.create({
   },
 });
 
-// ==================== REQUEST INTERCEPTOR ====================
-// Automatically attach JWT token to every request
 client.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('accessToken');
@@ -30,8 +28,6 @@ client.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// ==================== RESPONSE INTERCEPTOR ====================
-// Handle 401 errors — attempt token refresh
 client.interceptors.response.use(
   (response) => response,
   async (error) => {
@@ -94,7 +90,6 @@ const api = {
   post: (url, data, config) => sendRequest({ ...config, method: 'post', url, data }),
 };
 
-// ==================== AUTH API ====================
 export const authAPI = {
   getProfile: (config) => api.get('/auth/me', config),
   register: (data) => api.post('/auth/register', data),
@@ -106,7 +101,6 @@ export const authAPI = {
   changeTransactionPin: (data) => api.post('/auth/change-transaction-pin', data),
 };
 
-// ==================== WALLET API ====================
 export const walletAPI = {
   create: () => api.post('/wallets'),
   getMyWallet: (config) => api.get('/wallets/me', config),
@@ -114,7 +108,6 @@ export const walletAPI = {
   getPerformance: () => api.get('/wallets/me/performance'),
 };
 
-// ==================== TRANSACTION API ====================
 export const transactionAPI = {
   withdraw: (data, config) => api.post('/transactions/withdraw', data, config),
   transfer: (data, config) => api.post('/transactions/transfer', data, config),
@@ -124,25 +117,21 @@ export const transactionAPI = {
   getByRef: (ref) => api.get(`/transactions/${ref}`),
 };
 
-// ==================== SAVINGS API ====================
 export const savingsAPI = {
   getSavings: (config) => api.get('/savings/me', config),
   deposit: (amount) => api.post('/savings/deposit', { amount }),
   withdraw: (amount) => api.post('/savings/withdraw', { amount }),
 };
 
-// ==================== LOYALTY API ====================
 export const loyaltyAPI = {
   getPoints: () => api.get('/loyalty/me'),
 };
 
-// ==================== PAYOS API ====================
 export const payOSAPI = {
   createPayment: (data) => api.post('/payos/create-payment', data),
   simulateWebhook: (orderCode) => api.post('/payos/webhook-simulate', { orderCode }),
 };
 
-// ==================== ADMIN API ====================
 export const adminAPI = {
   getUsers: (page = 0, size = 20, search = '', role = '', isActive = '', config) => {
     let url = `/admin/users?page=${page}&size=${size}`;
@@ -160,3 +149,4 @@ export const adminAPI = {
 };
 
 export default client;
+

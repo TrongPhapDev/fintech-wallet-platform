@@ -42,7 +42,7 @@ class LoyaltyServiceTest {
                 .thenReturn(0);
 
         loyaltyService.rewardPointsForTransaction(event);
-        loyaltyService.rewardPointsForTransaction(event); // Kafka retry / duplicate
+        loyaltyService.rewardPointsForTransaction(event);
 
         verify(walletRepository, never()).findByWalletNumberForUpdate(any());
         verify(loyaltyPointsRepository, times(1)).incrementPoints(42L, 150L);

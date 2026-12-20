@@ -32,15 +32,6 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-/**
- * Unit tests for AdminService.
- *
- * Tests cover:
- * - getAllUsers: pagination
- * - getAllTransactions: with and without filters
- * - detectSuspiciousActivity: high-value transaction detection
- * - getDashboardStats: total counts and suspicious activity count
- */
 @ExtendWith(MockitoExtension.class)
 class AdminServiceTest {
 
@@ -69,8 +60,6 @@ class AdminServiceTest {
                 .createdAt(Instant.now()).updatedAt(Instant.now())
                 .build();
     }
-
-    // ==================== GET ALL USERS TESTS ====================
 
     @Nested
     @DisplayName("Get All Users Tests")
@@ -106,8 +95,6 @@ class AdminServiceTest {
             assertThat(result.getContent()).isEmpty();
         }
     }
-
-    // ==================== GET ALL TRANSACTIONS TESTS ====================
 
     @Nested
     @DisplayName("Get All Transactions Tests")
@@ -161,8 +148,6 @@ class AdminServiceTest {
         }
     }
 
-    // ==================== SUSPICIOUS ACTIVITY TESTS ====================
-
     @Nested
     @DisplayName("Suspicious Activity Detection Tests")
     class SuspiciousActivityTests {
@@ -203,8 +188,6 @@ class AdminServiceTest {
         }
     }
 
-    // ==================== DASHBOARD STATS TESTS ====================
-
     @Nested
     @DisplayName("Dashboard Stats Tests")
     class DashboardStatsTests {
@@ -237,8 +220,6 @@ class AdminServiceTest {
             assertThat(stats.suspiciousTransactions()).isZero();
         }
     }
-
-    // ==================== TOGGLE USER STATUS TESTS ====================
 
     @Nested
     @DisplayName("Toggle User Status Tests")

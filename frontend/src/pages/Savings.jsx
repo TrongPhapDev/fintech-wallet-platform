@@ -15,14 +15,12 @@ export default function Savings() {
   const [success, setSuccess] = useState('');
   const [error, setError] = useState('');
 
-  // Action Form State
-  const [actionType, setActionType] = useState('deposit'); // 'deposit' or 'withdraw'
+  const [actionType, setActionType] = useState('deposit');
   const [amount, setAmount] = useState('');
 
   useEffect(() => {
     fetchData();
 
-    // Auto-refresh balances every 10 seconds to catch interest compounding in real time
     const intervalId = setInterval(() => {
       silentRefresh();
     }, 10000);
@@ -105,9 +103,9 @@ export default function Savings() {
         setSavings(res.data);
         setSuccess(`Moved ${formatCurrency(parsedAmount)} back to your main wallet.`);
       }
-      
+
       setAmount('');
-      // Refresh wallet balance
+
       const walletRes = await walletAPI.getMyWallet().catch((err) => {
         if (err.response?.status === 404) return null;
         throw err;
@@ -134,7 +132,7 @@ export default function Savings() {
   if (loading) {
     return (
       <div className="fade-in">
-        {/* Header Skeleton */}
+
         <div className="page-header" style={{ borderBottom: 'none' }}>
           <div>
             <div className="skeleton skeleton-text-lg" style={{ width: '180px', height: '32px' }}></div>
@@ -142,16 +140,15 @@ export default function Savings() {
           </div>
         </div>
 
-        {/* Savings Grid Skeleton */}
         <div className="dashboard-grid">
-          {/* Left Column: Pocket Card Skeleton */}
+
           <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
             <div className="skeleton-card" style={{ height: '200px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div className="skeleton skeleton-text" style={{ width: '120px', height: '16px' }}></div>
               <div className="skeleton skeleton-text-lg" style={{ width: '220px', height: '36px' }}></div>
               <div className="skeleton skeleton-text" style={{ width: '180px', height: '14px', marginTop: 'auto' }}></div>
             </div>
-            {/* Interest accrual info skeleton */}
+
             <div className="skeleton-card" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <div className="skeleton skeleton-text" style={{ width: '140px', height: '16px' }}></div>
               <div className="skeleton skeleton-text" style={{ width: '100%', height: '12px' }}></div>
@@ -159,7 +156,6 @@ export default function Savings() {
             </div>
           </div>
 
-          {/* Right Column: Savings Forms Skeleton */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
             <div className="skeleton-card" style={{ height: '240px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div className="skeleton skeleton-text" style={{ width: '160px', height: '20px' }}></div>
@@ -204,14 +200,14 @@ export default function Savings() {
       {error && <div className="alert alert-error" role="alert"><AlertTriangle size={16} /> {error}</div>}
 
       <div className="dashboard-grid">
-        {/* Left Column: Piggy Bank Balance & Growth Rates */}
+
         <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
           <section className="glass-card workspace-balance">
             <h2 className="overview-label">Savings balance</h2>
             <strong className="overview-balance">{savings ? formatCurrency(savings.balance) : '—'}</strong>
             {savings && <p className="page-subtitle">Example interest rate: {savings.interestRate}%</p>}
           </section>
-          {/* Primary Wallet Funding details */}
+
           <div className="glass-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div>
               <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>Main wallet balance</div>
@@ -225,12 +221,10 @@ export default function Savings() {
           </div>
         </div>
 
-        {/* Right Column: Transaction Action Card */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
           <div className="glass-card" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <h3 style={{ fontSize: '0.95rem', fontWeight: 600 }}>Move money</h3>
-            
-            {/* Toggle Action Tabs */}
+
             <div style={{ display: 'flex', gap: 8, borderBottom: '1px solid var(--border-default)', paddingBottom: 12 }}>
               <button
                 type="button"
@@ -306,3 +300,4 @@ export default function Savings() {
     </div>
   );
 }
+

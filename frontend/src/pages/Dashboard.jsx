@@ -40,7 +40,6 @@ export default function Dashboard() {
   const [error, setError] = useState('');
   const [loyaltyPoints, setLoyaltyPoints] = useState(0);
 
-  // Credit Card Interactive State
   const [copiedAddress, setCopiedAddress] = useState(false);
   const [selectedTxn, setSelectedTxn] = useState(null);
   const [copiedRef, setCopiedRef] = useState(false);
@@ -50,8 +49,6 @@ export default function Dashboard() {
     setCopiedAddress(true);
     setTimeout(() => setCopiedAddress(false), 2000);
   };
-
-
 
   useEffect(() => {
     fetchData();
@@ -81,7 +78,6 @@ export default function Dashboard() {
       } catch (pointsErr) {
         console.error('Failed to load loyalty points:', pointsErr);
       }
-
 
     } catch (err) {
       setWalletMissing(false);
@@ -139,12 +135,10 @@ export default function Dashboard() {
     setTimeout(() => setCopiedRef(false), 2000);
   };
 
-
-
   if (loading) {
     return (
       <div className="fade-in">
-        {/* Header Skeleton */}
+
         <div className="page-header" style={{ borderBottom: 'none' }}>
           <div>
             <div className="skeleton skeleton-text-lg" style={{ width: '220px', height: '32px' }}></div>
@@ -152,11 +146,10 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Dashboard Grid Skeleton */}
         <div className="dashboard-grid">
-          {/* Left Side: Cards + Chart + Table */}
+
           <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-            {/* Balance Card Skeleton */}
+
             <div className="skeleton-card" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div className="skeleton skeleton-text" style={{ width: '120px', height: '16px' }}></div>
               <div className="skeleton skeleton-text-lg" style={{ width: '240px', height: '36px' }}></div>
@@ -166,13 +159,11 @@ export default function Dashboard() {
               </div>
             </div>
 
-            {/* Performance Chart Skeleton */}
             <div className="skeleton-card" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div className="skeleton skeleton-text" style={{ width: '160px', height: '20px' }}></div>
               <div className="skeleton" style={{ width: '100%', height: '240px', borderRadius: '8px' }}></div>
             </div>
 
-            {/* Recent activity Table Skeleton */}
             <div className="skeleton-card" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div className="skeleton skeleton-text" style={{ width: '180px', height: '20px' }}></div>
               <div className="skeleton-row">
@@ -188,7 +179,6 @@ export default function Dashboard() {
             </div>
           </div>
 
-          {/* Right Side: Cards */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
             <div className="skeleton-card">
               <div className="skeleton skeleton-text" style={{ width: '100px', height: '16px' }}></div>
@@ -229,9 +219,9 @@ export default function Dashboard() {
       )}
 
       {walletMissing && !wallet ? (
-        /* Prompt Wallet Creation */
+
         <div className="glass-card" style={{ textAlign: 'center', padding: '50px 20px', margin: '40px auto', maxWidth: 600 }}>
-          
+
           <h2 style={{ marginBottom: 12, fontWeight: 700, letterSpacing: '-0.5px' }}>Create your wallet</h2>
           <p style={{ color: 'var(--text-secondary)', marginBottom: 24, fontSize: '0.9rem', lineHeight: 1.6 }}>
             Create a wallet to send and receive money.
@@ -313,11 +303,10 @@ export default function Dashboard() {
         </div>
       )}
 
-      {/* Transaction Receipt Modal */}
       {selectedTxn && (
         <div className="modal-overlay" onClick={() => setSelectedTxn(null)}>
           <div className="receipt-card" onClick={(e) => e.stopPropagation()}>
-            {/* Header */}
+
             <div className="receipt-header">
               <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: -8 }}>
                 <button type="button" aria-label="Close receipt" onClick={() => setSelectedTxn(null)} style={{
@@ -344,7 +333,6 @@ export default function Dashboard() {
                 <CheckCircle size={10} style={{ marginRight: 4 }} />{transactionStatus(selectedTxn.status).label}</span>
             </div>
 
-            {/* Body */}
             <div className="receipt-body">
               <div className="receipt-row">
                 <span className="receipt-label">Reference</span>
@@ -396,7 +384,6 @@ export default function Dashboard() {
               )}
             </div>
 
-            {/* Footer */}
             <div className="receipt-footer" style={{ display: 'flex', gap: 12 }}>
               <button className="btn btn-outline btn-full btn-sm" onClick={() => window.print()} style={{ display: 'flex', gap: 6, justifyContent: 'center', alignItems: 'center', flex: 1 }}>
                 <Printer size={14} />
@@ -412,3 +399,4 @@ export default function Dashboard() {
     </div>
   );
 }
+

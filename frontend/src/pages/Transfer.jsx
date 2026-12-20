@@ -20,15 +20,13 @@ export default function Transfer() {
   const [success, setSuccess] = useState('');
   const [error, setError] = useState('');
   const [showPinModal, setShowPinModal] = useState(false);
-  const [pinAction, setPinAction] = useState(null); // 'transfer' or 'withdraw'
+  const [pinAction, setPinAction] = useState(null);
 
-  // Transfer form
   const [destWallet, setDestWallet] = useState('');
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');
   const [copied, setCopied] = useState(false);
 
-  // Recipient lookup states
   const [resolvedOwnerName, setResolvedOwnerName] = useState('');
   const [resolvingOwner, setResolvingOwner] = useState(false);
   const [resolveError, setResolveError] = useState('');
@@ -39,7 +37,6 @@ export default function Transfer() {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  // PayOS Modal State
   const [showPayOSModal, setShowPayOSModal] = useState(false);
   const [checkout, setCheckout] = useState(null);
   const pendingCheckout = useRef(null);
@@ -60,7 +57,6 @@ export default function Transfer() {
     }
   }, [toParam]);
 
-  // Debounced effect to resolve destination wallet owner
   useEffect(() => {
     let active = true;
     setResolvingOwner(false);
@@ -170,8 +166,8 @@ export default function Transfer() {
       setDestWallet('');
       setAmount('');
       setDescription('');
-      fetchWallet(); // Refresh balance
-      setShowPinModal(false); // Close on success!
+      fetchWallet();
+      setShowPinModal(false);
     } finally {
       setSubmitting(false);
     }
@@ -195,12 +191,12 @@ export default function Transfer() {
         cancelUrl: window.location.origin + '/dashboard?payos=cancel',
         idempotencyKey: pendingCheckout.current.key
       });
-      
+
       setCheckout(res.data);
       setPayOSAmount(depositAmount);
       pendingCheckout.current = null;
       setShowPayOSModal(true);
-      
+
       setAmount('');
       setDescription('');
     } catch (err) {
@@ -218,7 +214,7 @@ export default function Transfer() {
       await payOSAPI.simulateWebhook(checkout.orderCode);
       setSuccess(`Demo deposit confirmed. Order #${checkout.orderCode}.`);
       setShowPayOSModal(false);
-      fetchWallet(); // Update UI balance
+      fetchWallet();
     } catch (err) {
       setError(userErrorMessage(err, 'We couldn’t confirm the demo deposit. Check Activity before trying again.', { payment: true }));
     } finally {
@@ -262,7 +258,7 @@ export default function Transfer() {
       setAmount('');
       setDescription('');
       fetchWallet();
-      setShowPinModal(false); // Close on success!
+      setShowPinModal(false);
     } finally {
       setSubmitting(false);
     }
@@ -281,7 +277,7 @@ export default function Transfer() {
   if (loading) {
     return (
       <div className="fade-in">
-        {/* Header Skeleton */}
+
         <div className="page-header" style={{ borderBottom: 'none' }}>
           <div>
             <div className="skeleton skeleton-text-lg" style={{ width: '180px', height: '32px' }}></div>
@@ -289,7 +285,6 @@ export default function Transfer() {
           </div>
         </div>
 
-        {/* Balance Banner Skeleton */}
         <div className="skeleton-card" style={{ marginBottom: 24, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
             <div className="skeleton skeleton-text" style={{ width: '100px', height: '14px' }}></div>
@@ -298,15 +293,14 @@ export default function Transfer() {
           <div className="skeleton skeleton-text" style={{ width: '220px', height: '16px' }}></div>
         </div>
 
-        {/* Form Skeleton */}
         <div className="skeleton-card" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-          {/* Tabs skeleton */}
+
           <div style={{ display: 'flex', gap: '12px', borderBottom: '1px solid var(--border-default)', paddingBottom: '12px' }}>
             <div className="skeleton" style={{ width: '100px', height: '32px', borderRadius: '4px' }}></div>
             <div className="skeleton" style={{ width: '100px', height: '32px', borderRadius: '4px' }}></div>
             <div className="skeleton" style={{ width: '100px', height: '32px', borderRadius: '4px' }}></div>
           </div>
-          {/* Input skeleton */}
+
           <div className="skeleton skeleton-text" style={{ width: '140px', height: '16px' }}></div>
           <div className="skeleton" style={{ width: '100%', height: '38px', borderRadius: '6px' }}></div>
           <div className="skeleton" style={{ width: '100%', height: '38px', borderRadius: '6px' }}></div>
@@ -324,7 +318,6 @@ export default function Transfer() {
         </div>
       </div>
 
-      {/* Tab Buttons */}
       <div className="section-controls">
         {['transfer', 'deposit', 'withdraw'].map((tab) => (
           <button
@@ -342,7 +335,7 @@ export default function Transfer() {
       </div>
 
       <div className="transfer-layout">
-      {/* Transaction Form Container */}
+
       <div className="glass-card transfer-card">
         {success && <div className="alert alert-success"><CheckCircle size={16} /> {success}</div>}
         {error && !showPayOSModal && <div className="alert alert-error" role="alert"><AlertTriangle size={16} /> {error}</div>}
@@ -454,8 +447,7 @@ export default function Transfer() {
               {...validation.field('amount')}
             />
             <FieldError id="amount" message={validation.errors['amount']} />
-            
-            {/* Quick Presets */}
+
             <div className="amount-presets" role="group" aria-label="Preset amounts">
               {[10, 50, 100, 500].map((preset) => (
                 <button
@@ -502,7 +494,6 @@ export default function Transfer() {
         </form>
       </div>
 
-      {/* Balance Summary Banner */}
       {wallet && (
         <div className="glass-card transfer-balance workspace-balance">
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 12 }}>
@@ -530,7 +521,7 @@ export default function Transfer() {
       )}
 
       </div>
-      {/* PayOS Modal Overlay */}
+
       {showPayOSModal && (
         <div style={{
           position: 'fixed',
@@ -539,7 +530,7 @@ export default function Transfer() {
           right: 0,
           bottom: 0,
           backgroundColor: 'rgba(9, 9, 11, 0.4)',
-          
+
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -550,7 +541,7 @@ export default function Transfer() {
             <h3 style={{ fontSize: '1.1rem', fontWeight: 700, letterSpacing: '-0.5px', color: 'var(--text-primary)' }}>
               Add money by bank transfer
             </h3>
-            
+
             <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
               {checkout.simulated ? 'This is a demo checkout. No bank transfer is needed.'
                 : 'Complete your bank transfer in PayOS. Your wallet balance updates when PayOS confirms your payment.'}
@@ -582,7 +573,7 @@ export default function Transfer() {
               >
                 Continue to PayOS
               </a>}
-              
+
               {checkout.simulated && <button
                 type="button"
                 className="btn btn-outline btn-full"
@@ -592,7 +583,7 @@ export default function Transfer() {
               >
                 {simulating ? <span className="spinner"></span> : 'Confirm demo deposit'}
               </button>}
-              
+
               <button
                 type="button"
                 className="btn btn-outline btn-full"
@@ -606,7 +597,6 @@ export default function Transfer() {
         </div>
       )}
 
-      {/* PIN confirmation */}
       <TransactionPinModal
         title={pinAction === 'withdraw' ? 'Confirm withdrawal' : 'Confirm transfer'}
         confirmLabel={pinAction === 'withdraw' ? 'Withdraw money' : 'Send money'}
@@ -619,3 +609,4 @@ export default function Transfer() {
     </div>
   );
 }
+

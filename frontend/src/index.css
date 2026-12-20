@@ -1,9 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
 
-
-/* ==========================================
-   RESET & BASE
-   ========================================== */
 *,
 *::before,
 *::after {
@@ -14,7 +10,7 @@
 
 body {
   background-color: var(--bg-primary);
-  /* Dotted grid pattern just like shadcn demo */
+
   background-image: none;
   background-size: 16px 16px;
   color: var(--text-primary);
@@ -36,9 +32,6 @@ a:hover {
   opacity: 0.8;
 }
 
-/* ==========================================
-   SHADCN CARDS
-   ========================================== */
 .glass-card {
   background: var(--bg-card);
   border: 1px solid var(--border-default);
@@ -53,9 +46,6 @@ a:hover {
   border-color: var(--border-hover);
 }
 
-/* ==========================================
-   AUTH PAGES (Login / Register)
-   ========================================== */
 .auth-page {
   min-height: 100vh;
   display: flex;
@@ -98,9 +88,6 @@ a:hover {
   font-size: 0.85rem;
 }
 
-/* ==========================================
-   FORMS & INPUTS
-   ========================================== */
 .form-group {
   margin-bottom: 16px;
 }
@@ -143,9 +130,6 @@ a:hover {
   margin-top: 4px;
 }
 
-/* ==========================================
-   BUTTONS
-   ========================================== */
 .btn {
   display: inline-flex;
   min-height: 44px;
@@ -219,9 +203,6 @@ a:hover {
   font-size: 0.8rem;
 }
 
-/* ==========================================
-   LAYOUT (Sidebar + Main)
-   ========================================== */
 .app-layout {
   display: flex;
   min-height: 100vh;
@@ -375,9 +356,6 @@ a:hover {
   font-size: 0.85rem;
 }
 
-/* ==========================================
-   DASHBOARD STATS
-   ========================================== */
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -421,13 +399,10 @@ a:hover {
   gap: 4px;
 }
 
-/* ==========================================
-   MATTE BLACK DEBIT CARD
-   ========================================== */
 .credit-card-widget {
   width: 100%;
   aspect-ratio: 1.586 / 1;
-  background: #09090b; /* Matte black */
+  background: #09090b;
   border: 1px solid #27272a;
   border-radius: var(--radius-md);
   padding: 24px;
@@ -494,9 +469,6 @@ a:hover {
   text-transform: uppercase;
 }
 
-/* ==========================================
-   TABLES
-   ========================================== */
 .table-container {
   background: var(--bg-card);
   border: 1px solid var(--border-default);
@@ -549,9 +521,6 @@ tr:hover td {
   background: var(--bg-muted);
 }
 
-/* ==========================================
-   BADGES & STATUS
-   ========================================== */
 .badge {
   display: inline-flex;
   align-items: center;
@@ -592,9 +561,6 @@ tr:hover td {
   border-color: rgba(9, 9, 11, 0.1);
 }
 
-/* ==========================================
-   PAGINATION & SPINNERS
-   ========================================== */
 .pagination {
   display: flex;
   align-items: center;
@@ -681,9 +647,6 @@ tr:hover td {
   min-height: 100vh;
 }
 
-/* ==========================================
-   ALERTS
-   ========================================== */
 .alert {
   padding: 10px 14px;
   border-radius: var(--radius-sm);
@@ -707,9 +670,6 @@ tr:hover td {
   color: #dc2626;
 }
 
-/* ==========================================
-   DASHBOARD SPECIFIC GRIDS
-   ========================================== */
 .dashboard-grid {
   display: grid;
   grid-template-columns: 1fr 1.3fr;
@@ -750,9 +710,6 @@ tr:hover td {
   border-color: var(--border-hover);
 }
 
-/* ==========================================
-   RESPONSIVE
-   ========================================== */
 @media (max-width: 1024px) {
   .dashboard-grid {
     grid-template-columns: 1fr;
@@ -785,9 +742,6 @@ tr:hover td {
   }
 }
 
-/* ==========================================
-   TOAST NOTIFICATIONS
-   ========================================== */
 .toast-container {
   position: fixed;
   top: 20px;
@@ -869,9 +823,6 @@ tr:hover td {
 .toast-info { border-left: 3px solid var(--accent-info); }
 .toast-info .toast-icon { color: var(--accent-info); }
 
-/* ==========================================
-   SKELETON LOADING
-   ========================================== */
 .skeleton {
   background: var(--bg-muted);
   background-size: 200% 100%;
@@ -916,9 +867,6 @@ tr:hover td {
   flex-shrink: 0;
 }
 
-/* ==========================================
-   RECEIPT MODAL
-   ========================================== */
 .modal-overlay {
   position: fixed;
   top: 0;
@@ -1032,9 +980,6 @@ tr:hover td {
   gap: 10px;
 }
 
-/* ==========================================
-   PROFILE/SETTINGS PAGE
-   ========================================== */
 .settings-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1108,7 +1053,6 @@ tr:hover td {
   background: var(--bg-muted);
 }
 
-
 .dark select option {
   background-color: var(--bg-card);
   color: var(--text-primary);
@@ -1119,7 +1063,6 @@ tr:hover td {
   background-image: none;
 }
 
-/* Button & Badge overrides in Dark Mode */
 .dark .btn-primary:not(:disabled) {
   background: var(--wallet-blue);
   color: var(--wallet-on-blue);
@@ -1206,9 +1149,6 @@ tr:hover td {
   border-color: rgba(248, 250, 252, 0.15);
 }
 
-/* ==========================================
-   PRINT STYLES FOR TRANSACTION RECEIPTS
-   ========================================== */
 @media print {
   body * {
     visibility: hidden;
@@ -1229,13 +1169,13 @@ tr:hover td {
     backdrop-filter: none !important;
     padding: 0 !important;
     margin: 0 !important;
-    display: block !important; /* Break flex layout centering */
+    display: block !important;
   }
   .receipt-card {
-    border: 1px solid #e4e4e7 !important; /* Soft card border on print */
+    border: 1px solid #e4e4e7 !important;
     border-radius: 12px !important;
     box-shadow: none !important;
-    margin: 20mm auto 0 !important; /* Place cleanly near top of page */
+    margin: 20mm auto 0 !important;
     width: 100% !important;
     max-width: 440px !important;
     background: #ffffff !important;
@@ -1247,7 +1187,7 @@ tr:hover td {
   .receipt-card * {
     color: #09090b !important;
   }
-  /* Hide all buttons (X Close, Copy button, Print footer buttons) */
+
   .receipt-card button,
   .receipt-footer {
     display: none !important;
@@ -1259,9 +1199,6 @@ tr:hover td {
   box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.15) !important;
 }
 
-/* ==========================================
-   SECURITY COMPLIANCE DASHBOARD STYLES
-   ========================================== */
 .security-dashboard {
   display: flex;
   flex-direction: column;
@@ -1365,7 +1302,6 @@ tr:hover td {
   border-top: 1px solid var(--border-default);
 }
 
-/* Custom Toggle Switch */
 .switch-container {
   display: inline-flex;
   align-items: center;
@@ -1419,7 +1355,6 @@ tr:hover td {
   color: var(--text-primary);
 }
 
-/* Preset Buttons */
 .preset-container {
   display: flex;
   gap: 6px;
@@ -1447,7 +1382,6 @@ tr:hover td {
   border-color: var(--accent-primary);
 }
 
-/* Custom Risk Meter */
 .risk-meter-container {
   margin: 16px 0;
   background: var(--bg-muted);
@@ -1478,7 +1412,6 @@ tr:hover td {
   transition: width 0.5s ease-out;
 }
 
-/* Badge States */
 .badge-secondary {
   background: rgba(113, 113, 122, 0.05);
   color: var(--text-secondary);
@@ -1500,8 +1433,6 @@ tr:hover td {
   font-size: 0.75rem;
 }
 
-
-/* Wallet workspace */
 .toast, .receipt-card { box-shadow: none; animation: none; }
 .badge { border-radius: 4px; min-height: 24px; }
 .credit-card-widget:hover { transform: none; }
@@ -1547,7 +1478,6 @@ td, .stat-value, .receipt-amount, .review-details { font-variant-numeric: tabula
 .wallet-copy { min-height:44px; display:inline-flex; align-items:center; gap:8px; color:inherit; font:inherit; background:none; border:0; cursor:pointer; }
 @media(max-width:700px){.wallet-overview{grid-template-columns:1fr;padding:20px;gap:20px}.overview-meta{padding:12px 0 0;border-left:0;border-top:1px solid var(--border-default)}}
 
-/* Shared wallet surfaces */
 .app-layout .page-title { font-size: 28px; line-height: 36px; font-weight: 600; letter-spacing: -0.02em; }
 .auth-card { max-width: 440px; border-radius: 8px; padding: 32px; }
 .wallet-workspace .glass-card { min-width: 0; }
@@ -1567,3 +1497,4 @@ td, .stat-value, .receipt-amount, .review-details { font-variant-numeric: tabula
   .wallet-overview .overview-meta { min-width: 0; }
   .wallet-copy { overflow-wrap: anywhere; }
 }
+

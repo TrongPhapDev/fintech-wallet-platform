@@ -32,14 +32,6 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-/**
- * Unit tests for TransactionService.
- *
- * Tests cover:
- * - Withdraw: success, idempotency, insufficient balance, wallet not found
- * - Transfer: success, idempotency, insufficient balance, self-transfer, wallet not found, lock ordering
- * - Bill Payment: success, idempotency, insufficient balance
- */
 @ExtendWith(MockitoExtension.class)
 class TransactionServiceTest {
 
@@ -49,8 +41,6 @@ class TransactionServiceTest {
     private WalletRepository walletRepository;
     @Mock
     private LedgerService ledgerService;
-    @Mock
-    private WalletService walletService;
     @Mock
     private ApplicationEventPublisher eventPublisher;
 
@@ -78,8 +68,6 @@ class TransactionServiceTest {
                 .version(0L)
                 .build();
     }
-
-    // ==================== WITHDRAW TESTS ====================
 
     @Nested
     @DisplayName("Withdraw Tests")
@@ -109,18 +97,17 @@ class TransactionServiceTest {
             assertThat(response).isNotNull();
             assertThat(response.getType()).isEqualTo(TransactionType.WITHDRAWAL);
             assertThat(response.getStatus()).isEqualTo(TransactionStatus.COMPLETED);
-            // Balance should be 10000 - 3000 = 7000
+
             assertThat(testWallet.getBalance()).isEqualByComparingTo(new BigDecimal("7000.00"));
 
             verify(ledgerService).createWithdrawalEntry(any(Transaction.class), eq(testWallet));
-            verify(walletService).invalidateBalanceCacheAfterCommit(10L);
         }
 
         @Test
         @DisplayName("Should throw InsufficientBalanceException when balance too low")
         void withdraw_InsufficientBalance() {
             WithdrawRequest request = WithdrawRequest.builder()
-                    .amount(new BigDecimal("50000.00"))  // More than balance of 10000
+                    .amount(new BigDecimal("50000.00"))
                     .idempotencyKey("wd-key-insuf")
                     .build();
 
@@ -176,8 +163,6 @@ class TransactionServiceTest {
         }
     }
 
-    // ==================== TRANSFER TESTS ====================
-
     @Nested
     @DisplayName("Transfer Tests")
     class TransferTests {
@@ -216,7 +201,7 @@ class TransactionServiceTest {
             when(transactionRepository.findByIdempotencyKey("tf-key-001")).thenReturn(Optional.empty());
             when(walletRepository.findIdByUserId(1L)).thenReturn(Optional.of(10L));
             when(walletRepository.findIdByWalletNumber("WLT-DEST5678")).thenReturn(Optional.of(20L));
-            // source ID 10 < dest ID 20 → lock source first
+
             when(walletRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(testWallet));
             when(walletRepository.findByIdForUpdate(20L)).thenReturn(Optional.of(destWallet));
             when(walletRepository.save(any(Wallet.class))).thenAnswer(i -> i.getArgument(0));
@@ -232,20 +217,18 @@ class TransactionServiceTest {
             assertThat(response).isNotNull();
             assertThat(response.getType()).isEqualTo(TransactionType.TRANSFER);
             assertThat(response.getStatus()).isEqualTo(TransactionStatus.COMPLETED);
-            // Source: 10000 - 2000 = 8000
+
             assertThat(testWallet.getBalance()).isEqualByComparingTo(new BigDecimal("8000.00"));
-            // Dest: 5000 + 2000 = 7000
+
             assertThat(destWallet.getBalance()).isEqualByComparingTo(new BigDecimal("7000.00"));
 
             verify(ledgerService).createTransferEntries(any(), eq(testWallet), eq(destWallet));
-            verify(walletService).invalidateBalanceCacheAfterCommit(10L);
-            verify(walletService).invalidateBalanceCacheAfterCommit(20L);
         }
 
         @Test
         @DisplayName("Should transfer with correct lock ordering when source ID > dest ID")
         void transfer_Success_SourceIdGreaterThanDest() {
-            // Swap: make source ID = 20, dest ID = 10
+
             testWallet.setId(20L);
             destWallet.setId(10L);
 
@@ -258,7 +241,7 @@ class TransactionServiceTest {
             when(transactionRepository.findByIdempotencyKey("tf-key-002")).thenReturn(Optional.empty());
             when(walletRepository.findIdByUserId(1L)).thenReturn(Optional.of(20L));
             when(walletRepository.findIdByWalletNumber("WLT-DEST5678")).thenReturn(Optional.of(10L));
-            // dest ID 10 < source ID 20 → lock dest first (ID=10), then source (ID=20)
+
             when(walletRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(destWallet));
             when(walletRepository.findByIdForUpdate(20L)).thenReturn(Optional.of(testWallet));
             when(walletRepository.save(any(Wallet.class))).thenAnswer(i -> i.getArgument(0));
@@ -285,7 +268,7 @@ class TransactionServiceTest {
                     .build();
 
             when(walletRepository.findIdByUserId(1L)).thenReturn(Optional.of(10L));
-            when(walletRepository.findIdByWalletNumber("WLT-TEST1234")).thenReturn(Optional.of(10L)); // Same ID!
+            when(walletRepository.findIdByWalletNumber("WLT-TEST1234")).thenReturn(Optional.of(10L));
 
             assertThatThrownBy(() -> transactionService.transfer(1L, request))
                     .isInstanceOf(BadRequestException.class)
@@ -362,8 +345,6 @@ class TransactionServiceTest {
         }
     }
 
-    // ==================== BILL PAYMENT TESTS ====================
-
     @Nested
     @DisplayName("Bill Payment Tests")
     class BillPaymentTests {
@@ -392,7 +373,7 @@ class TransactionServiceTest {
             assertThat(response).isNotNull();
             assertThat(response.getType()).isEqualTo(TransactionType.BILL_PAYMENT);
             assertThat(response.getDescription()).isEqualTo("ELECTRIC Bill Payment");
-            // 10000 - 150 = 9850
+
             assertThat(testWallet.getBalance()).isEqualByComparingTo(new BigDecimal("9850.00"));
 
             verify(ledgerService).createBillPaymentEntry(any(Transaction.class), eq(testWallet));
@@ -414,8 +395,6 @@ class TransactionServiceTest {
                     .isInstanceOf(InsufficientBalanceException.class);
         }
     }
-
-    // ==================== HISTORY TESTS ====================
 
     @Nested
     @DisplayName("Transaction History Tests")

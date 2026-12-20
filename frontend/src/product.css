@@ -211,8 +211,6 @@
 
 .signin-field-hint { margin: 6px 0 0; color: var(--text-secondary); font-size: 13px; line-height: 1.4; }
 
-/* Signed-in wallet and administration */
-
 :is(.app-layout, .admin-shell) {
   --radius-sm: 10px;
   --radius-md: 14px;
@@ -465,3 +463,4 @@
 :is(.form-input, .signin-field input, .pin-box)[aria-invalid="true"]:not(:disabled) {
   border-color: var(--accent-danger);
 }
+

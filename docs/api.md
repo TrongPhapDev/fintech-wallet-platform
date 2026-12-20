@@ -78,6 +78,5 @@ Errors handled by the API typically return `status`, `error`, `message`, and `pa
 | `403` | The current account cannot perform the action |
 | `404` | The requested resource or route is unavailable |
 | `409` | The request conflicts with existing data |
-| `423` | The wallet operation is temporarily busy |
 | `429` | Too many requests |
 | `500` | The server could not complete the request |

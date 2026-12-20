@@ -157,7 +157,6 @@ export default function History() {
     }
   };
 
-  // Skeleton loading rows
   const SkeletonRows = () => (
     <>
       {[...Array(5)].map((_, i) => (
@@ -227,7 +226,7 @@ export default function History() {
         </label>
         <button className="btn btn-primary activity-search" type="submit">Search</button>
       </form>
-      {/* Transactions Table Container */}
+
       <div className="table-container">
         <div className="table-header">
           <h3 className="table-title">Transactions</h3>
@@ -310,11 +309,10 @@ export default function History() {
         )}
       </div>
 
-      {/* Transaction Receipt Modal */}
       {selectedTxn && (
         <div className="modal-overlay" onClick={() => setSelectedTxn(null)}>
           <div className="receipt-card" onClick={(e) => e.stopPropagation()}>
-            {/* Header */}
+
             <div className="receipt-header">
               <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: -8 }}>
                 <button onClick={() => setSelectedTxn(null)} style={{
@@ -341,7 +339,6 @@ export default function History() {
                 <CheckCircle size={10} style={{ marginRight: 4 }} />{transactionStatus(selectedTxn.status).label}</span>
             </div>
 
-            {/* Body */}
             <div className="receipt-body">
               <div className="receipt-row">
                 <span className="receipt-label">Reference</span>
@@ -393,7 +390,6 @@ export default function History() {
               )}
             </div>
 
-            {/* Footer */}
             <div className="receipt-footer" style={{ display: 'flex', gap: 12 }}>
               <button className="btn btn-outline btn-full btn-sm" onClick={() => window.print()} style={{ display: 'flex', gap: 6, justifyContent: 'center', alignItems: 'center', flex: 1 }}>
                 <Printer size={14} />
@@ -409,3 +405,4 @@ export default function History() {
     </div>
   );
 }
+

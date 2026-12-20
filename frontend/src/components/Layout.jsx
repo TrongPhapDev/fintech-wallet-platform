@@ -7,19 +7,19 @@ import { useToast } from './Toast';
 import { transactionDescription, transactionStatus, transactionType } from '../services/transactionStatus';
 import { getWalletNotification, localizeSavedNotifications } from '../services/walletNotifications';
 import { formatWalletDate, hasTimeZone } from '../services/walletFormat';
-import { 
-  LayoutDashboard, 
-  ArrowRightLeft, 
-  History as HistoryIcon, 
-  ShieldAlert, 
-  LogOut, 
-  Wallet, 
-  Receipt, 
-  PiggyBank, 
-  Settings as SettingsIcon, 
-  Bell, 
-  Check, 
-  Copy, 
+import {
+  LayoutDashboard,
+  ArrowRightLeft,
+  History as HistoryIcon,
+  ShieldAlert,
+  LogOut,
+  Wallet,
+  Receipt,
+  PiggyBank,
+  Settings as SettingsIcon,
+  Bell,
+  Check,
+  Copy,
   X,
   ArrowDownLeft,
   ArrowUpRight,
@@ -112,7 +112,6 @@ export default function Layout() {
     const knownRefs = new Set(savedNotifications.map(notification => notification.id));
     let active = true;
 
-    // Initialize known transactions so we do not spam old entries
     const initTransactions = async () => {
       try {
         const needsTimeRefresh = savedNotifications.some(notification => !hasTimeZone(notification.timestamp));
@@ -141,7 +140,6 @@ export default function Layout() {
     };
     initTransactions();
 
-    // Set polling interval (10 seconds)
     const pollInterval = setInterval(async () => {
       try {
         const res = await transactionAPI.getHistory(0, 10, {}, { background: true });
@@ -257,7 +255,6 @@ export default function Layout() {
             {theme === 'light' ? <Moon size={20} /> : <Sun size={20} />}
           </button>
 
-          {/* Bell Icon & Notification Dropdown */}
           <div style={{ position: 'relative' }}>
             <button
               type="button"
@@ -407,18 +404,17 @@ export default function Layout() {
       </header>
       <div className="wallet-workspace">
 
-        {/* Content */}
         <main className="main-content">
           <Outlet />
         </main>
       </div>
 
       <SiteFooter authenticated />
-      {/* Transaction Receipt Modal */}
+
       {selectedTxn && (
         <div className="modal-overlay" onClick={() => setSelectedTxn(null)}>
           <div className="receipt-card" onClick={(e) => e.stopPropagation()}>
-            {/* Header */}
+
             <div className="receipt-header">
               <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: -8 }}>
                 <button onClick={() => setSelectedTxn(null)} style={{
@@ -446,7 +442,6 @@ export default function Layout() {
               </span>
             </div>
 
-            {/* Body */}
             <div className="receipt-body">
               <div className="receipt-row">
                 <span className="receipt-label">Reference</span>
@@ -498,7 +493,6 @@ export default function Layout() {
               )}
             </div>
 
-            {/* Footer */}
             <div className="receipt-footer" style={{ display: 'flex', gap: 12 }}>
               <button className="btn btn-outline btn-full btn-sm" onClick={() => window.print()} style={{ display: 'flex', gap: 6, justifyContent: 'center', alignItems: 'center', flex: 1 }}>
                 <Printer size={14} />
@@ -514,3 +508,4 @@ export default function Layout() {
     </div>
   );
 }
+

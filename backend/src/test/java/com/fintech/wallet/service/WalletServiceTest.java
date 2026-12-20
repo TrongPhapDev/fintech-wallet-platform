@@ -4,7 +4,6 @@ import com.fintech.wallet.dto.response.WalletPerformanceResponse;
 import com.fintech.wallet.dto.response.WalletResponse;
 import com.fintech.wallet.exception.DuplicateResourceException;
 import com.fintech.wallet.exception.ResourceNotFoundException;
-import com.fintech.wallet.model.Transaction;
 import com.fintech.wallet.model.User;
 import com.fintech.wallet.model.Wallet;
 import com.fintech.wallet.repository.TransactionRepository;
@@ -18,8 +17,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.redis.core.RedisTemplate;
-import org.springframework.data.redis.core.ValueOperations;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -31,16 +28,6 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-/**
- * Unit tests for WalletService.
- *
- * Tests cover:
- * - Create wallet: success, duplicate user
- * - Get wallet by user ID: success, cached balance, not found
- * - Get wallet by number: success, not found
- * - Balance caching: cache set, cache invalidation, Redis failure handling
- * - Wallet performance: monthly data aggregation
- */
 @ExtendWith(MockitoExtension.class)
 class WalletServiceTest {
 
@@ -48,10 +35,6 @@ class WalletServiceTest {
     private WalletRepository walletRepository;
     @Mock
     private UserRepository userRepository;
-    @Mock
-    private RedisTemplate<String, String> redisTemplate;
-    @Mock
-    private ValueOperations<String, String> valueOperations;
     @Mock
     private TransactionRepository transactionRepository;
 
@@ -82,8 +65,6 @@ class WalletServiceTest {
                 .updatedAt(Instant.now())
                 .build();
     }
-
-    // ==================== CREATE WALLET TESTS ====================
 
     @Nested
     @DisplayName("Create Wallet Tests")
@@ -136,36 +117,19 @@ class WalletServiceTest {
         }
     }
 
-    // ==================== GET WALLET TESTS ====================
-
     @Nested
     @DisplayName("Get Wallet Tests")
     class GetWalletTests {
 
         @Test
-        @DisplayName("Should get wallet by user ID and refresh Redis balance cache")
-        void getWallet_NoCache() {
+        @DisplayName("Should return authoritative DB balance for user wallet")
+        void getWallet_Success() {
             when(walletRepository.findByUserId(1L)).thenReturn(Optional.of(testWallet));
-            when(redisTemplate.opsForValue()).thenReturn(valueOperations);
 
             WalletResponse response = walletService.getWalletByUserId(1L);
 
             assertThat(response).isNotNull();
             assertThat(response.getWalletNumber()).isEqualTo("WLT-ABCD1234");
-            assertThat(response.getBalance()).isEqualByComparingTo(new BigDecimal("5000.00"));
-
-            // Should cache the authoritative balance from DB
-            verify(valueOperations).set(eq("balance:10"), eq("5000.0000"), any());
-        }
-
-        @Test
-        @DisplayName("Should always return authoritative DB balance without stale cache overwrite")
-        void getWallet_CachedBalance() {
-            when(walletRepository.findByUserId(1L)).thenReturn(Optional.of(testWallet));
-            when(redisTemplate.opsForValue()).thenReturn(valueOperations);
-
-            WalletResponse response = walletService.getWalletByUserId(1L);
-
             assertThat(response.getBalance()).isEqualByComparingTo(new BigDecimal("5000.0000"));
         }
 
@@ -199,51 +163,12 @@ class WalletServiceTest {
         }
     }
 
-    // ==================== CACHE TESTS ====================
-
-    @Nested
-    @DisplayName("Cache Tests")
-    class CacheTests {
-
-        @Test
-        @DisplayName("Should invalidate balance cache")
-        void invalidateCache_Success() {
-            when(redisTemplate.delete("balance:10")).thenReturn(true);
-
-            walletService.invalidateBalanceCache(10L);
-
-            verify(redisTemplate).delete("balance:10");
-        }
-
-        @Test
-        @DisplayName("Should handle Redis failure gracefully during cache")
-        void cacheBalance_RedisFailure() {
-            when(redisTemplate.opsForValue()).thenReturn(valueOperations);
-            doThrow(new RuntimeException("Redis down")).when(valueOperations).set(anyString(), anyString(), any());
-
-            // Should not throw — Redis failure is handled gracefully
-            assertThatCode(() -> walletService.cacheBalance(10L, new BigDecimal("1000")))
-                    .doesNotThrowAnyException();
-        }
-
-        @Test
-        @DisplayName("Should handle Redis failure gracefully during invalidation")
-        void invalidateCache_RedisFailure() {
-            when(redisTemplate.delete("balance:10")).thenThrow(new RuntimeException("Redis down"));
-
-            assertThatCode(() -> walletService.invalidateBalanceCache(10L))
-                    .doesNotThrowAnyException();
-        }
-    }
-
-    // ==================== WALLET PERFORMANCE TESTS ====================
-
     @Nested
     @DisplayName("Wallet Performance Tests")
     class PerformanceTests {
 
         @Test
-        @DisplayName("Should return performance data with baselines when no transactions")
+        @DisplayName("Should return zero totals when no transactions")
         void getPerformance_NoTransactions() {
             when(walletRepository.findByUserId(1L)).thenReturn(Optional.of(testWallet));
             when(transactionRepository.sumCompletedAmountByMonth(eq(10L), any(), any()))
@@ -252,32 +177,34 @@ class WalletServiceTest {
             List<WalletPerformanceResponse> result = walletService.getWalletPerformance(1L);
 
             assertThat(result).isNotEmpty();
-            // Should have baselines even with no transactions
             assertThat(result.get(0).getName()).isEqualTo("Jan");
-            assertThat(result.get(0).getCurrentYear()).isEqualByComparingTo(new BigDecimal("28000.0"));
-            assertThat(result.get(0).getLastYear()).isEqualByComparingTo(new BigDecimal("24000.0"));
+            assertThat(result.get(0).getCurrentYear()).isEqualByComparingTo(BigDecimal.ZERO);
+            assertThat(result.get(0).getLastYear()).isEqualByComparingTo(BigDecimal.ZERO);
         }
 
         @Test
-        @DisplayName("Should add aggregated monthly transaction amounts to baseline for current year")
+        @DisplayName("Should aggregate monthly transaction amounts for current and previous year")
         void getPerformance_WithTransactions() {
-            TransactionRepository.MonthlyTotalProjection juneRow = new TransactionRepository.MonthlyTotalProjection() {
-                @Override public Integer getMonthNum() { return 6; }
+            TransactionRepository.MonthlyTotalProjection janCurrent = new TransactionRepository.MonthlyTotalProjection() {
+                @Override public Integer getMonthNum() { return 1; }
                 @Override public BigDecimal getTotalAmount() { return new BigDecimal("5000.00"); }
+            };
+            TransactionRepository.MonthlyTotalProjection janLast = new TransactionRepository.MonthlyTotalProjection() {
+                @Override public Integer getMonthNum() { return 1; }
+                @Override public BigDecimal getTotalAmount() { return new BigDecimal("1200.00"); }
             };
 
             when(walletRepository.findByUserId(1L)).thenReturn(Optional.of(testWallet));
             when(transactionRepository.sumCompletedAmountByMonth(eq(10L), any(), any()))
-                    .thenReturn(List.of(juneRow));
+                    .thenReturn(List.of(janCurrent))
+                    .thenReturn(List.of(janLast));
 
             List<WalletPerformanceResponse> result = walletService.getWalletPerformance(1L);
 
-            // June (index 5) baseline is 69000 + 5000 = 74000
-            if (result.size() >= 6) {
-                WalletPerformanceResponse june = result.get(5);
-                assertThat(june.getName()).isEqualTo("Jun");
-                assertThat(june.getCurrentYear()).isEqualByComparingTo(new BigDecimal("74000.0"));
-            }
+            WalletPerformanceResponse jan = result.get(0);
+            assertThat(jan.getName()).isEqualTo("Jan");
+            assertThat(jan.getCurrentYear()).isEqualByComparingTo(new BigDecimal("5000.00"));
+            assertThat(jan.getLastYear()).isEqualByComparingTo(new BigDecimal("1200.00"));
         }
 
         @Test

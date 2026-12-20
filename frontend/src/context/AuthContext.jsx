@@ -7,7 +7,6 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // Load user from localStorage on mount
   useEffect(() => {
     const storedUser = localStorage.getItem('user');
     const token = localStorage.getItem('accessToken');
@@ -45,7 +44,7 @@ export function AuthProvider({ children }) {
     try {
       await authAPI.logout();
     } catch (e) {
-      // Ignore errors on logout (token might already be expired)
+
     }
     localStorage.removeItem('accessToken');
     localStorage.removeItem('refreshToken');
@@ -75,3 +74,4 @@ export function useAuth() {
   }
   return context;
 }
+

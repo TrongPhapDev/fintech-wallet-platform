@@ -12,7 +12,7 @@ export default function RequestLoading({ children }) {
       setShowOverlay(false);
       return;
     }
-    // Avoid flashing the overlay for requests that finish almost immediately.
+
     const timer = window.setTimeout(() => setShowOverlay(true), 150);
     return () => window.clearTimeout(timer);
   }, [pending]);
@@ -44,3 +44,4 @@ export default function RequestLoading({ children }) {
     </>
   );
 }
+

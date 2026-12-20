@@ -15,7 +15,7 @@ export default function ReviewDialog({
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="receipt-card" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 520 }}>
-        {/* Header */}
+
         <div className="receipt-header" style={{ paddingBottom: 16, borderBottom: '1px solid var(--border-default)' }}>
           <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: -8 }}>
             <button onClick={onClose} style={{
@@ -46,9 +46,8 @@ export default function ReviewDialog({
           </span>
         </div>
 
-        {/* Body */}
         <div className="receipt-body" style={{ padding: '20px 24px', maxHeight: '65vh', overflowY: 'auto' }}>
-          {/* Risk Meter */}
+
           <div className="risk-meter-container">
             <div className="risk-meter-header">
               <span style={{ color: 'var(--text-secondary)' }}>Calculated Risk Score</span>
@@ -65,7 +64,6 @@ export default function ReviewDialog({
             </p>
           </div>
 
-          {/* Alert Reason */}
           <div style={{ marginBottom: 16 }}>
             <h4 style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: 4 }}>Why this was flagged</h4>
             <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', background: 'var(--bg-muted)', padding: '10px 12px', borderRadius: 'var(--radius-sm)', borderLeft: '3px solid var(--accent-danger)' }}>
@@ -73,7 +71,6 @@ export default function ReviewDialog({
             </div>
           </div>
 
-          {/* Transaction Metadata */}
           <div style={{ marginBottom: 16 }}>
             <h4 style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: 6 }}>Activity details</h4>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -98,7 +95,6 @@ export default function ReviewDialog({
             </div>
           </div>
 
-          {/* Account Quick-Control */}
           <div style={{ marginBottom: 20, padding: 12, borderRadius: 'var(--radius-sm)', background: 'var(--bg-muted)', border: '1px solid var(--border-default)' }}>
             <h4 style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: 6, display: 'flex', alignItems: 'center', gap: 4 }}>
               <Users size={14} /> Source Account Controls
@@ -133,7 +129,6 @@ export default function ReviewDialog({
             )}
           </div>
 
-          {/* Alert Review decisions */}
           <div>
             <h4 style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: 8 }}>Review decision</h4>
             <div style={{ display: 'flex', gap: 6, marginBottom: 12, flexWrap: 'wrap' }}>
@@ -168,7 +163,6 @@ export default function ReviewDialog({
           </div>
         </div>
 
-        {/* Footer */}
         <div style={{ padding: '12px 24px 20px 24px', display: 'flex', gap: 8, justifyContent: 'flex-end', borderTop: '1px solid var(--border-default)' }}>
           <button className="btn btn-outline btn-sm" onClick={onClose}>
             Close Panel
@@ -178,3 +172,4 @@ export default function ReviewDialog({
     </div>
   );
 }
+

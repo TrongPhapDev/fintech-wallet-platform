@@ -2,7 +2,6 @@ package com.fintech.wallet.service;
 
 import com.fintech.wallet.enums.TransactionStatus;
 import com.fintech.wallet.enums.TransactionType;
-import com.fintech.wallet.lock.RedisDistributedLockManager;
 import com.fintech.wallet.model.SavingsPocket;
 import com.fintech.wallet.model.Transaction;
 import com.fintech.wallet.model.User;
@@ -23,7 +22,6 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -33,8 +31,6 @@ class SavingsServiceTest {
     @Mock private WalletRepository walletRepository;
     @Mock private TransactionRepository transactionRepository;
     @Mock private LedgerService ledgerService;
-    @Mock private WalletService walletService;
-    @Mock private RedisDistributedLockManager lockManager;
 
     @InjectMocks private SavingsService savingsService;
 
@@ -72,7 +68,6 @@ class SavingsServiceTest {
         assertThat(savedTxn.getDestinationWallet()).isNull();
 
         verify(ledgerService).createSavingsDepositEntry(savedTxn, wallet);
-        verify(walletService).invalidateBalanceCacheAfterCommit(70L);
     }
 
     @Test
@@ -96,6 +91,5 @@ class SavingsServiceTest {
         assertThat(savedTxn.getSourceWallet()).isNull();
 
         verify(ledgerService).createSavingsWithdrawalEntry(savedTxn, wallet);
-        verify(walletService).invalidateBalanceCacheAfterCommit(70L);
     }
 }

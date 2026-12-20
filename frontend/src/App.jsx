@@ -29,7 +29,7 @@ function App() {
       <ToastProvider>
         <Router>
           <Routes>
-            {/* Public Routes */}
+
             <Route path="/" element={<Landing />} />
             <Route path="/about" element={<Information page="about" />} />
             <Route path="/help" element={<Information page="help" />} />
@@ -37,7 +37,6 @@ function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
 
-            {/* Protected Routes (User) */}
             <Route element={<ProtectedRoute />}>
               <Route element={<Layout />}>
                 <Route path="/dashboard" element={<Dashboard />} />
@@ -50,7 +49,6 @@ function App() {
               </Route>
             </Route>
 
-            {/* Admin Routes */}
             <Route element={<AdminRoute />}>
               <Route element={<AdminLayout />}>
                 <Route path="/admin/settings" element={<Settings key="admin-profile" admin />} />
@@ -63,7 +61,6 @@ function App() {
               </Route>
             </Route>
 
-            {/* Default redirect */}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Router>
@@ -73,3 +70,4 @@ function App() {
 }
 
 export default App;
+

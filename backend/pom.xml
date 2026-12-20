@@ -15,7 +15,7 @@
     <artifactId>wallet-platform</artifactId>
     <version>1.0.0</version>
     <name>Fintech Wallet Platform</name>
-    <description>FintechPay digital wallet demo with a double-entry ledger</description>
+    <description>FintechPay digital wallet with a double-entry PostgreSQL ledger</description>
 
     <properties>
         <java.version>17</java.version>
@@ -24,7 +24,6 @@
     </properties>
 
     <dependencies>
-        <!-- ==================== CORE ==================== -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
@@ -41,22 +40,12 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-aop</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>io.micrometer</groupId>
-            <artifactId>micrometer-registry-prometheus</artifactId>
-        </dependency>
 
-        <!-- ==================== SECURITY ==================== -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security</artifactId>
         </dependency>
 
-        <!-- JWT -->
         <dependency>
             <groupId>io.jsonwebtoken</groupId>
             <artifactId>jjwt-api</artifactId>
@@ -75,7 +64,6 @@
             <scope>runtime</scope>
         </dependency>
 
-        <!-- ==================== DATABASE ==================== -->
         <dependency>
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
@@ -90,33 +78,23 @@
             <artifactId>flyway-database-postgresql</artifactId>
         </dependency>
 
-        <!-- ==================== CACHING ==================== -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-redis</artifactId>
         </dependency>
 
-        <!-- ==================== MESSAGING (KAFKA) ==================== -->
-        <dependency>
-            <groupId>org.springframework.kafka</groupId>
-            <artifactId>spring-kafka</artifactId>
-        </dependency>
-
-        <!-- ==================== API DOCS ==================== -->
         <dependency>
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
             <version>${springdoc.version}</version>
         </dependency>
 
-        <!-- ==================== INTEGRATIONS ==================== -->
         <dependency>
             <groupId>vn.payos</groupId>
             <artifactId>payos-java</artifactId>
             <version>2.0.1</version>
         </dependency>
 
-        <!-- ==================== DEV TOOLS ==================== -->
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
@@ -129,7 +107,6 @@
             <optional>true</optional>
         </dependency>
 
-        <!-- ==================== TESTING ==================== -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>

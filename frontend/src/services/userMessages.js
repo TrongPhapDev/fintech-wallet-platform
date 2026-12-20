@@ -49,9 +49,6 @@ export function userErrorMessage(error, fallback, {
   }
   if (status === 403) return 'This action isn’t available for your account.';
   if (status === 404 && missing) return missing;
-  if (status === 423 || data?.error === 'LOCK_ACQUISITION_FAILED') {
-    return 'Another update to your wallet is in progress. Wait a moment, then try again.';
-  }
   if (status === 429) return 'Too many attempts. Wait a moment, then try again.';
   if (!status && error?.request) {
     return payment

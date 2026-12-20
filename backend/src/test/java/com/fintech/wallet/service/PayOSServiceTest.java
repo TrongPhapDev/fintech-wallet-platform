@@ -16,7 +16,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.server.ResponseStatusException;
 import vn.payos.PayOS;
 import vn.payos.model.webhooks.WebhookData;
@@ -36,7 +35,6 @@ class PayOSServiceTest {
     @Mock private WalletRepository wallets;
     @Mock private TransactionRepository transactions;
     @Mock private LedgerService ledger;
-    @Mock private WalletService walletService;
     @Mock private ApplicationEventPublisher publisher;
     @InjectMocks private PayOSService service;
 
@@ -95,26 +93,18 @@ class PayOSServiceTest {
     }
 
     @Test
-    void creditsAValidPendingPaymentExactlyOnceAndInvalidatesAfterCommit() {
+    void creditsAValidPendingPaymentExactlyOnce() {
         configure("configured-for-test", false);
         var checkout = checkout(false);
         when(transactions.findByIdForPaymentUpdate(25L)).thenReturn(Optional.of(checkout));
         when(wallets.findByIdForUpdate(8L)).thenReturn(Optional.of(wallet));
 
-        TransactionSynchronizationManager.initSynchronization();
-        try {
-            service.confirmVerifiedPayment(payment(25000L, "VND", "link"));
-            service.confirmVerifiedPayment(payment(25000L, "VND", "link"));
-            assertThat(wallet.getBalance()).isEqualByComparingTo(BigDecimal.ONE);
-            assertThat(checkout.getStatus()).isEqualTo(TransactionStatus.COMPLETED);
-            verify(ledger).createDepositEntry(checkout, wallet);
-            verify(wallets).findByIdForUpdate(8L);
-            verifyNoInteractions(walletService);
-            TransactionSynchronizationManager.getSynchronizations().forEach(callback -> callback.afterCommit());
-            verify(walletService).invalidateBalanceCache(8L);
-        } finally {
-            TransactionSynchronizationManager.clearSynchronization();
-        }
+        service.confirmVerifiedPayment(payment(25000L, "VND", "link"));
+        service.confirmVerifiedPayment(payment(25000L, "VND", "link"));
+        assertThat(wallet.getBalance()).isEqualByComparingTo(BigDecimal.ONE);
+        assertThat(checkout.getStatus()).isEqualTo(TransactionStatus.COMPLETED);
+        verify(ledger).createDepositEntry(checkout, wallet);
+        verify(wallets).findByIdForUpdate(8L);
     }
 
     @Test

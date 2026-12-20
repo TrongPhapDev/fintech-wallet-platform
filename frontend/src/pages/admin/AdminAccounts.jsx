@@ -22,8 +22,8 @@ export default function AdminAccounts() {
     userDetailsTrigger.current?.focus({ preventScroll: true });
   };
   const [userSearch, setUserSearch] = useState('');
-  const [userRoleFilter, setUserRoleFilter] = useState(''); // '', 'ADMIN', 'USER'
-  const [userStatusFilter, setUserStatusFilter] = useState(''); // '', 'true', 'false'
+  const [userRoleFilter, setUserRoleFilter] = useState('');
+  const [userStatusFilter, setUserStatusFilter] = useState('');
   const { actionLoading, toggleAccount } = useAccountStatus();
 
   const handleToggleStatus = async (userId) => {
@@ -108,7 +108,6 @@ export default function AdminAccounts() {
               </span>
             </label>
 
-            {/* Clear filters button */}
             {(userSearch || userRoleFilter || userStatusFilter) && (
               <button
                 type="button"
@@ -205,7 +204,7 @@ export default function AdminAccounts() {
               first?.focus();
             }
           }} style={{ maxWidth: 480 }}>
-            {/* Header */}
+
             <div className="receipt-header" style={{ paddingBottom: 16, borderBottom: '1px solid var(--border-default)' }}>
               <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: -8 }}>
                 <button type="button" autoFocus aria-label="Close account details" onClick={closeUserDetails} style={{
@@ -233,7 +232,6 @@ export default function AdminAccounts() {
               </span>
             </div>
 
-            {/* Body */}
             <div className="receipt-body" style={{ padding: '20px 24px' }}>
               <div className="receipt-row" style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid var(--border-default)' }}>
                 <span className="receipt-label" style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>User ID</span>
@@ -256,7 +254,6 @@ export default function AdminAccounts() {
                 <span className="receipt-value" style={{ fontWeight: 500, fontSize: '0.85rem' }}>{formatDate(selectedUser.createdAt)}</span>
               </div>
 
-              {/* Actions block inside details modal */}
               <div style={{ marginTop: 24, padding: 16, borderRadius: 'var(--radius-md)', background: 'var(--bg-muted)', border: '1px solid var(--border-default)' }}>
                 <h4 style={{ fontSize: '0.85rem', fontWeight: 600, marginBottom: 8, display: 'flex', alignItems: 'center', gap: 6, color: 'var(--text-primary)' }}>
                   <ShieldAlert size={14} color={selectedUser.isActive ? 'var(--text-withdrawal)' : 'var(--text-deposit)'} />
@@ -279,7 +276,6 @@ export default function AdminAccounts() {
               </div>
             </div>
 
-            {/* Footer */}
             <div style={{ padding: '12px 24px 20px 24px', display: 'flex', gap: 8, justifyContent: 'flex-end', borderTop: '1px solid var(--border-default)' }}>
               <button type="button" className="btn btn-outline btn-sm" onClick={closeUserDetails}>
                 Close
@@ -291,3 +287,4 @@ export default function AdminAccounts() {
     </AdminPage>
   );
 }
+

@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { createConnection } from 'node:net';
 import { performance } from 'node:perf_hooks';
 
 const base = new URL(process.argv[2] || 'http://127.0.0.1:58080');
@@ -13,7 +12,6 @@ const run = randomUUID().slice(0, 12);
 const password = 'Fixture-' + randomUUID();
 const pin = '615924';
 const timings = [];
-let transientLocks = 0;
 
 async function call(path, { body, token, withPin = false } = {}) {
   const started = performance.now();
@@ -40,25 +38,6 @@ function expectStatus(result, status, label) {
   return result.data;
 }
 
-async function readRedisBalance(port, walletId) {
-  return new Promise((resolve, reject) => {
-    const socket = createConnection(port, '127.0.0.1', () => socket.write(`GET balance:${walletId}\r\n`));
-    let response = '';
-    socket.setTimeout(3000, () => socket.destroy(new Error('Redis balance read timed out')));
-    socket.on('error', reject);
-    socket.on('data', data => {
-      response += data.toString();
-      const [header, value] = response.split('\r\n');
-      if (header === '$-1' || header.startsWith('-')) {
-        socket.destroy(new Error('Redis balance is missing for wallet ' + walletId));
-      } else if (value && response.endsWith('\r\n') && value.length === Number(header.slice(1))) {
-        socket.end();
-        resolve(Number(value));
-      }
-    });
-  });
-}
-
 async function createWallet(label, amount) {
   const auth = expectStatus(await call('/auth/register', { body: {
     email: `ledger-${run}-${label}@example.test`, fullName: 'Ledger Fixture', password,
@@ -79,13 +58,9 @@ async function createWallet(label, amount) {
 }
 
 async function write(path, wallet, body) {
-  for (let attempt = 0; attempt < 4; attempt++) {
-    const result = await call(path, { body, token: wallet.token, withPin: true });
-    timings.push(result.elapsed);
-    if (result.status !== 423) return result;
-    transientLocks++;
-  }
-  throw new Error('Scoped wallet lock remained busy after four attempts');
+  const result = await call(path, { body, token: wallet.token, withPin: true });
+  timings.push(result.elapsed);
+  return result;
 }
 
 const [receiver, ...senders] = await Promise.all([
@@ -120,13 +95,6 @@ for (const [index, wallet] of wallets.entries()) {
   assert.equal(result.balance, balances[index], 'Wallet balance is inconsistent');
 }
 
-if (process.env.LEDGER_TEST_REDIS_PORT) {
-  const port = Number(process.env.LEDGER_TEST_REDIS_PORT);
-  assert.ok(Number.isInteger(port) && port > 0 && port < 65536 && port !== 6379, 'Provide the isolated Redis port');
-  const cachedBalances = await Promise.all(wallets.map(wallet => readRedisBalance(port, wallet.id)));
-  assert.deepEqual(cachedBalances, balances);
-}
-
 const history = expectStatus(await call('/transactions/history?type=TRANSFER&search=' + references[0], {
   token: senders[0].token,
 }), 200, 'Search wallet history');
@@ -136,6 +104,6 @@ assert.equal(history.content[0].transactionRef, references[0]);
 timings.sort((a, b) => a - b);
 console.log(JSON.stringify({
   run, wallets: wallets.map(({ id, walletNumber }) => ({ id, walletNumber })),
-  completedTransactions: 43, transientLocks, measuredRequests: timings.length,
+  completedTransactions: 43, measuredRequests: timings.length,
   p95Ms: Math.round(timings[Math.ceil(timings.length * 0.95) - 1]), balances,
 }, null, 2));

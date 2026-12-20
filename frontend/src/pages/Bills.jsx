@@ -22,11 +22,9 @@ export default function Bills() {
   const [error, setError] = useState('');
   const [showPinModal, setShowPinModal] = useState(false);
 
-  // Form State
   const [selectedType, setSelectedType] = useState('ELECTRICITY');
   const [amount, setAmount] = useState('');
-  
-  // Recent Bill Payments
+
   const [recentBills, setRecentBills] = useState([]);
 
   useEffect(() => {
@@ -104,14 +102,13 @@ export default function Bills() {
           'X-Transaction-PIN': pinCode
         }
       });
-      
+
       attempt.complete();
       setSuccess(`Demo payment of ${formatCurrency(parsedAmount)} recorded. Reference: ${res.data.transactionRef}`);
       setAmount('');
-      
-      // Refresh balance and history
+
       await fetchData();
-      setShowPinModal(false); // Close on success!
+      setShowPinModal(false);
     } finally {
       setSubmitting(false);
     }
@@ -145,7 +142,7 @@ export default function Bills() {
   if (loading) {
     return (
       <div className="fade-in">
-        {/* Header Skeleton */}
+
         <div className="page-header" style={{ borderBottom: 'none' }}>
           <div>
             <div className="skeleton skeleton-text-lg" style={{ width: '180px', height: '32px' }}></div>
@@ -153,7 +150,6 @@ export default function Bills() {
           </div>
         </div>
 
-        {/* Balance Banner Skeleton */}
         <div className="skeleton-card" style={{ marginBottom: 24, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
             <div className="skeleton skeleton-text" style={{ width: '100px', height: '14px' }}></div>
@@ -162,9 +158,8 @@ export default function Bills() {
           <div className="skeleton skeleton-text" style={{ width: '220px', height: '16px' }}></div>
         </div>
 
-        {/* Bills Grid Skeleton */}
         <div className="dashboard-grid">
-          {/* Bill Selection Skeleton */}
+
           <div className="skeleton-card" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '16px', padding: '24px' }}>
             <div className="skeleton" style={{ height: '100px', borderRadius: '8px' }}></div>
             <div className="skeleton" style={{ height: '100px', borderRadius: '8px' }}></div>
@@ -172,7 +167,6 @@ export default function Bills() {
             <div className="skeleton" style={{ height: '100px', borderRadius: '8px' }}></div>
           </div>
 
-          {/* Form Skeleton */}
           <div className="skeleton-card" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             <div className="skeleton skeleton-text" style={{ width: '140px', height: '20px' }}></div>
             <div className="skeleton" style={{ width: '100%', height: '38px', borderRadius: '6px' }}></div>
@@ -211,7 +205,6 @@ export default function Bills() {
         </div>
       </div>
 
-      {/* Wallet Balance Banner */}
       <div className="glass-card workspace-balance" style={{ marginBottom: 24, padding: '20px 24px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
           <div>
@@ -232,11 +225,10 @@ export default function Bills() {
       {error && <div className="alert alert-error" role="alert"><AlertTriangle size={16} /> {error}</div>}
 
       <div className="dashboard-grid">
-        {/* Left Card: Pay Bill Form */}
+
         <div className="glass-card" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <h3 style={{ fontSize: '0.95rem', fontWeight: 600 }}>Payment details</h3>
-          
-          {/* Billers Picker */}
+
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 10, margin: '8px 0' }}>
             {billTypes.map((item) => (
               <button
@@ -301,9 +293,8 @@ export default function Bills() {
           </form>
         </div>
 
-        {/* Right Card: Utility Overview & Recent Payments */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-          {/* Recent Bill Payments Table */}
+
           <div className="table-container" style={{ margin: 0 }}>
             <div className="table-header">
               <h3 className="table-title">Recent bill payments</h3>
@@ -349,7 +340,6 @@ export default function Bills() {
         </div>
       </div>
 
-      {/* PIN confirmation */}
       <TransactionPinModal
         title="Confirm demo payment"
         confirmLabel="Record demo payment"
@@ -363,3 +353,4 @@ export default function Bills() {
     </div>
   );
 }
+

@@ -17,8 +17,6 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 import vn.payos.PayOS;
@@ -42,7 +40,6 @@ public class PayOSService {
     private final WalletRepository walletRepository;
     private final TransactionRepository transactionRepository;
     private final LedgerService ledgerService;
-    private final WalletService walletService;
     private final ApplicationEventPublisher eventPublisher;
 
     @Autowired(required = false)
@@ -265,16 +262,6 @@ public class PayOSService {
         transaction.setCompletedAt(Instant.now());
         ledgerService.createDepositEntry(transaction, wallet);
 
-        if (TransactionSynchronizationManager.isSynchronizationActive()) {
-            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-                @Override
-                public void afterCommit() {
-                    walletService.invalidateBalanceCache(walletId);
-                }
-            });
-        } else {
-            walletService.invalidateBalanceCache(walletId);
-        }
         eventPublisher.publishEvent(new TransactionCompletedEvent(this, transaction));
     }
 }

@@ -5,7 +5,7 @@
 <h1 align="center">FintechPay</h1>
 
 <p align="center">
-  A digital wallet demo with customer and staff workspaces, a double-entry ledger, and an end-to-end payment flow.
+  A digital wallet web application built with Spring Boot, PostgreSQL, Redis, and React, featuring double-entry accounting, ACID concurrency control, and payOS checkout integration.
 </p>
 
 <p align="center">
@@ -33,7 +33,7 @@ git clone https://github.com/TrongPhapDev/fintech-wallet-platform.git
 cd fintech-wallet-platform
 ```
 
-**Run directly.** Start PostgreSQL, Redis, and Kafka, configure the backend environment, and start the Spring Boot and Vite processes in separate terminals. [Direct setup for Windows, Linux, and macOS](docs/local-development.md#run-directly)
+**Run directly.** Start PostgreSQL and Redis, configure the backend environment, and start the Spring Boot and Vite processes in separate terminals. [Direct setup for Windows, Linux, and macOS](docs/local-development.md#run-directly)
 
 **Run with Docker Compose.** Create a development `.env` using the setup guide, then run `docker compose up -d --build` from the repository root. [Docker Compose setup](docs/local-development.md#run-with-docker-compose)
 
@@ -58,57 +58,56 @@ Vite uses port 3000 by default. Its terminal output shows the actual address.
 | Customer wallet | Staff console |
 | --- | --- |
 | Create a wallet and send funds to another wallet number. | View platform totals and recent transactions. |
-| Add funds through a simulated or configured payOS checkout. | Search accounts and manage account access. |
-| Confirm transfers, withdrawals, and bill payments with a transaction PIN. | Browse platform transactions and review flagged activity. |
-| Move funds into savings, track loyalty points, and view activity, receipts, and notifications. | Review account details and manage the signed-in staff profile. |
+| Add funds through a simulated or configured payOS checkout. | Search accounts and suspend/activate access. |
+| Confirm transfers, withdrawals, and bill payments with a 6-digit transaction PIN. | Browse platform transactions with filters and inspect flagged high-value activity. |
+| Move funds between main wallet and savings pocket (with paired ledger entries), earn loyalty points, and view activity/receipts. | Review account details and manage the signed-in staff profile. |
 
 > [!NOTE]
-> The local demo uses simulated deposits and bill payments. Withdrawals debit the wallet without making an external payout. Savings interest is illustrative, and staff review notes and filters are stored in the browser.
+> The local demo uses simulated deposits and bill payments. Withdrawals debit the wallet without triggering an external bank payout. Savings interest is simulated for demonstration purposes.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    Browser["React and Vite"] -->|"REST / JWT"| API["Spring Boot"]
-    API -->|"Wallets, transactions, and ledger"| DB[("PostgreSQL")]
-    API -->|"Cache, revocation, and locks"| Redis[("Redis")]
-    API -->|"Transaction events after commit"| Kafka["Kafka"]
+    Browser["React + Vite"] -->|"REST / JWT"| API["Spring Boot API"]
+    API -->|"Wallets, ledger, savings & loyalty"| DB[("PostgreSQL 16")]
+    API -->|"JWT logout blacklist (TTL)"| Redis[("Redis 7")]
     API -->|"Create checkout"| PayOS["payOS"]
-    PayOS -->|"Signed payment confirmation"| API
+    PayOS -->|"Signed webhook"| API
 ```
 
-The API is built with Java 17 and Spring Boot, using Flyway for schema migrations. The web app uses React 19, Vite, React Router, and Axios.
+The backend is a modular Spring Boot (Java 17) monolith using PostgreSQL 16 + Flyway (`V1`–`V7`) as the single source of truth, Redis 7 strictly for short-lived JWT logout revocation (with in-memory fallback), and React 19 + Vite on the frontend.
 
-- **Ledger consistency.** Transfers, deposits, withdrawals, and demo bill payments write paired ledger entries in the same database transaction as the balance change.
-- **Safe retries.** Money movement requests use idempotency keys, and transfers lock wallet rows before updating balances.
-- **Account boundaries.** Spring Security enforces separate customer and staff APIs. The browser uses role-specific routes and supports rotating refresh tokens.
+- **Double-entry accounting.** Transfers, deposits, withdrawals, bill payments, and savings movements write balanced `DEBIT` and `CREDIT` ledger entries in the same PostgreSQL transaction as the balance update, protected by an immutability trigger and reconciliation views.
+- **ACID concurrency & idempotency.** Transfers acquire PostgreSQL `SELECT ... FOR UPDATE` row locks in ascending wallet-ID order to prevent deadlocks, combined with JPA `@Version` optimistic locking and unique idempotency keys. External payOS HTTP calls run outside database transactions.
+- **Async side effects without extra infrastructure.** After a money transaction commits, Spring `@TransactionalEventListener(AFTER_COMMIT)` + `@Async` awards loyalty points idempotently using a unique `loyalty_point_ledger` constraint.
+- **Account boundaries & session security.** Spring Security enforces separate `USER` and `ADMIN` routes, rotates refresh tokens on refresh, revokes active sessions on logout/suspension via Redis TTL blacklist, and validates a 6-digit transaction PIN for money outflows.
 
 ```text
-backend/       Spring Boot API, Flyway migrations, and backend tests
+backend/       Spring Boot REST API, Flyway migrations (V1-V7), and JUnit tests
 frontend/      React customer and staff web application
 docs/          Setup, architecture, API, testing, and ledger operations
-load-test/     k6 workload and isolated ledger concurrency check
-prometheus/    Metrics scraping configuration for the local stack
+load-test/     Isolated concurrency and ledger consistency verification script
 ```
 
 ## Testing
 
 | Check | Command and location |
 | --- | --- |
-| Backend tests | In `backend/`, run `mvn test` or `.\mvnw.cmd test` on Windows |
+| Backend unit tests | In `backend/`, run `mvn test` or `.\mvnw.cmd test` on Windows |
 | Frontend lint and build | In `frontend/`, run `npm ci`, `npm run lint`, and `npm run build` |
 | Browser walkthrough | Exercise deposits, PIN validation, transfers, and role-based routes. [Walkthrough](docs/testing.md#browser-walkthrough) |
-| Ledger and load checks | Compare API balances with Redis and PostgreSQL postings on an isolated demo instance. [Test setup and recorded results](docs/ledger-operations.md#isolated-load-and-query-checks) |
+| Ledger concurrency check | Verify concurrent transfers, retries, and PostgreSQL ledger reconciliation. [Test setup](docs/ledger-operations.md#isolated-load-and-query-checks) |
 
 ## Documentation
 
 | Guide | Contents |
 | --- | --- |
 | [Local development](docs/local-development.md) | Requirements, environment variables, startup, and demo accounts |
-| [Architecture](docs/architecture.md) | Package layout, account boundaries, and payment flow |
+| [Architecture](docs/architecture.md) | Package layout, account boundaries, and money movement flow |
 | [API reference](docs/api.md) | Routes, roles, request fields, pagination, and errors |
-| [Testing](docs/testing.md) | Automated checks, browser walkthrough, and load tests |
-| [Ledger operations](docs/ledger-operations.md) | Clearing accounts, reconciliation, migration, and query profiling |
+| [Testing](docs/testing.md) | Automated checks, browser walkthrough, and concurrency script |
+| [Ledger operations](docs/ledger-operations.md) | Clearing accounts, reconciliation views, and query checks |
 
 ## Maintainer
 

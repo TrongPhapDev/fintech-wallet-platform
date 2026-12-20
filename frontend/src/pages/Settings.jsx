@@ -25,7 +25,6 @@ export default function Settings({ security = false, admin = false }) {
     return () => request.abort();
   }, [admin, security]);
 
-  // Change Password
   const [oldPassword, setOldPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -34,7 +33,6 @@ export default function Settings({ security = false, admin = false }) {
   const [showConfirmPw, setShowConfirmPw] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  // Transaction PIN
   const [pin, setPin] = useState('');
   const [confirmPin, setConfirmPin] = useState('');
   const [oldPin, setOldPin] = useState('');
@@ -158,7 +156,7 @@ export default function Settings({ security = false, admin = false }) {
         </div>}
 
         {security && <div id="account-security" className={`account-security${admin ? ' admin-account-security' : ''}`}>
-          {/* Change Password Card */}
+
           <div className="glass-card">
             <h2 className="security-card-title">
               <KeyRound size={20} aria-hidden="true" />
@@ -243,15 +241,14 @@ export default function Settings({ security = false, admin = false }) {
             </form>
           </div>
 
-          {/* Transaction PIN Card */}
           {!admin && <div className="glass-card">
             <h2 className="security-card-title">
               <Lock size={20} aria-hidden="true" />
               {user?.hasTransactionPin ? 'Change PIN' : 'Set up a PIN'}
             </h2>
             <p className="security-card-description">
-              {user?.hasTransactionPin 
-                ? 'Use your PIN to confirm when you send money, withdraw it, or pay a bill.' 
+              {user?.hasTransactionPin
+                ? 'Use your PIN to confirm when you send money, withdraw it, or pay a bill.'
                 : 'Choose a 6-digit PIN to confirm when you send money, withdraw it, or pay a bill.'}
             </p>
 
@@ -395,3 +392,4 @@ export default function Settings({ security = false, admin = false }) {
     </div>
   );
 }
+

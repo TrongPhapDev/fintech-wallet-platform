@@ -27,16 +27,6 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-/**
- * Unit tests for LedgerService — verifies double-entry accounting correctness.
- *
- * Tests cover:
- * - Transfer entries: DEBIT on source + CREDIT on destination
- * - Deposit entries: CREDIT on destination
- * - Withdrawal entries: DEBIT on source
- * - Bill payment entries: DEBIT on source
- * - Balance snapshots: correct balanceAfter values
- */
 @ExtendWith(MockitoExtension.class)
 class LedgerServiceTest {
 
@@ -48,7 +38,6 @@ class LedgerServiceTest {
 
     @Captor
     private ArgumentCaptor<List<LedgerEntry>> entriesCaptor;
-
 
     private Wallet sourceWallet;
     private Wallet destWallet;
@@ -82,8 +71,6 @@ class LedgerServiceTest {
                 .build();
     }
 
-    // ==================== TRANSFER LEDGER TESTS ====================
-
     @Nested
     @DisplayName("Transfer Double-Entry Tests")
     class TransferEntryTests {
@@ -98,14 +85,12 @@ class LedgerServiceTest {
 
             assertThat(entries).hasSize(2);
 
-            // First entry: DEBIT on source
             LedgerEntry debit = entries.get(0);
             assertThat(debit.getEntryType()).isEqualTo(EntryType.DEBIT);
             assertThat(debit.getWallet()).isEqualTo(sourceWallet);
             assertThat(debit.getAmount()).isEqualByComparingTo(new BigDecimal("2000.00"));
             assertThat(debit.getBalanceAfter()).isEqualByComparingTo(new BigDecimal("8000.0000"));
 
-            // Second entry: CREDIT on destination
             LedgerEntry credit = entries.get(1);
             assertThat(credit.getEntryType()).isEqualTo(EntryType.CREDIT);
             assertThat(credit.getWallet()).isEqualTo(destWallet);
@@ -146,8 +131,6 @@ class LedgerServiceTest {
         }
     }
 
-    // ==================== DEPOSIT LEDGER TESTS ====================
-
     @Nested
     @DisplayName("Deposit Ledger Tests")
     class DepositEntryTests {
@@ -187,8 +170,6 @@ class LedgerServiceTest {
         }
     }
 
-    // ==================== WITHDRAWAL LEDGER TESTS ====================
-
     @Nested
     @DisplayName("Withdrawal Ledger Tests")
     class WithdrawalEntryTests {
@@ -216,8 +197,6 @@ class LedgerServiceTest {
             assertThat(entry.getBalanceAfter()).isEqualByComparingTo(sourceWallet.getBalance());
         }
     }
-
-    // ==================== BILL PAYMENT LEDGER TESTS ====================
 
     @Nested
     @DisplayName("Bill Payment Ledger Tests")
